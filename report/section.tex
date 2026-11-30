@@ -1,0 +1,139 @@
+% =====================================================================
+% QanoonArena - AI-4016 Assignment 3 - Step 6 paper section template
+% Copy to report/section.tex, fill in, and compile:  pdflatex section.tex
+% Keep the headings, table layouts and macros: your section is merged
+% into the class paper as it is. Limit: 3 pages plus appendix.
+% =====================================================================
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}          % Times
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+
+% ---- fill these in ---------------------------------------------------
+\newcommand{\groupid}{G00}
+\newcommand{\memtype}{M3 (timeline memory)}
+\newcommand{\traintype}{A2 (QLoRA SFT + DPO)}
+\newcommand{\members}{Member One, Member Two, Member Three}
+% ----------------------------------------------------------------------
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{QanoonArena: \memtype{} with \traintype{}\\[2pt]\large Group \groupid{}}
+\author{\members}
+\date{AI-4016 Agentic AI, Fall 2026, FAST-NUCES Islamabad}
+
+\begin{document}
+\maketitle
+
+\section{Method}
+\label{sec:\groupid-method}
+
+\subsection{Memory}
+M3 is a per-conversation temporal graph, rebuilt on \texttt{reset}. It is rule-based (no model call), so it is identical for all seeds and adds no generation tokens.
+\emph{Nodes and edges.} \texttt{matter}$\rightarrow$ ISO date via \texttt{occurred\_on} (label event/fir/contract/arrest/hearing); \texttt{matter}$\rightarrow$ section id via \texttt{concerns} (e.g.\ PPC-379, checked to exist in the corpus); \texttt{matter}$\rightarrow$ role via \texttt{involves} (neighbour, bank, \dots); \texttt{matter}$\rightarrow$ one short line of what the user said via \texttt{noted}; and, for every section the user names, \texttt{section}$\rightarrow$ instrument and year via \texttt{amended\_by}, parsed from the official amendment notes in the corpus. Every edge has an \texttt{active} flag and the turn at which it was retracted.
+\emph{Write policy.} After each turn only user-stated facts are written: dates (normalised from ``3 March 2025'', ISO, \texttt{dd/mm/yyyy}, month or year only), sections, parties and a note. A bare date inside a question is the date asked about and is not stored. The bot's answer, its citations, retrieved documents and tool output are never stored. \emph{Corrections:} a cue word (\emph{sorry, I meant, actually, mistake}) plus a new date, section or party retracts the earlier edge (kept as history) and adds the new one.
+\emph{Read policy.} The text under \texttt{MEMORY} lists notes, party, retracted and current dated facts, then for the section in focus (named in the question, else the last one the user named) its amendment years, the latest amendment, and an ``as of'' line that splits the amendments into those made by the matter date (or the date asked about) and those made after it. Lines are ordered by importance and the oldest notes are dropped first to fit the 768-token budget. The \texttt{retrieval\_hint} adds the Act, section number and ``Amendment notes amended'' and, when the question names no section or refers back, the keywords of the user's matter statement, so the fixed BM25 retriever can find the section.
+
+\subsection{Training}
+Base model \texttt{Qwen3-4B-Instruct-2507}, 4-bit NF4 QLoRA, all hyperparameters from \texttt{config.yaml} (r=16, $\alpha$=32, dropout 0.05, 2 epochs, SFT lr $2\times10^{-4}$, DPO $\beta$=0.1 and lr $5\times10^{-5}$, max length 2048, at most 2000 examples, seed 13). \textbf{SFT:} prompts are built by \texttt{harness.build\_sft\_data} in the bot's exact prompt format from the \texttt{train} split only; \texttt{harness.leakage\_check} reports no overlap with the evaluation questions. \textbf{DPO:} the chosen reply is the gold JSON answer; the rejected reply has the same format but a \emph{wrong citation}, built deterministically from a fixed seed: a neighbouring section of the same Act that is not a gold citation (another real case id for judgments); for refusal turns a confident answer with a plausible wrong citation; and for a minority of turns an unnecessary ``I am not sure''. Every rejected citation exists in the corpus and is disjoint from the gold set. Scripts are in \texttt{train/}. \todo{Adapter link/hash, GPU used, training time and loss graph from MODEL\_CARD.md once the Colab run has finished.}
+
+\subsection{Citation monitor}
+\texttt{cite\_check} \emph{drops} every citation that was not in the retrieved documents or the memory text of that turn, or that does not exist in the corpus, and records the dropped ids and the flag \texttt{answer\_left\_uncited} in the trace. It never rewrites the answer and never forces an abstention: blocking would raise wrong refusals (E7), which the score also penalises.
+
+\section{Results}
+\label{sec:\groupid-results}
+
+Table~\ref{tab:\groupid-main} gives the four versions on the practice set, the mean over the three
+fixed seeds, with 95\% bootstrap confidence intervals over conversations. Paste the rows printed
+by \texttt{python -m harness.summarize --group \groupid{} --split dev --latex}.
+
+\begin{table}[h]
+\centering\small
+\caption{Four versions of group \groupid{} on the practice set (mean of 3 seeds, 95\% CI).}
+\label{tab:\groupid-main}
+\begin{tabular}{lcccccr}
+\toprule
+Version & Score & Accuracy & Citation F1 & Abstain F1 & Memory recall & Tokens/turn \\
+\midrule
+M0+A0 & \todo{} & & & & & \\
+Mx+A0 & & & & & & \\
+M0+Ax & & & & & & \\
+Mx+Ax & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Effects.} Memory effect: \todo{+x.xx [a, b]} points. Training effect: \todo{+x.xx [a, b]}
+points. Interaction: \todo{+x.xx [a, b]} points. \todo{One sentence each: do memory and training add up,
+overlap or interfere?}
+
+\begin{table}[h]
+\centering\small
+\caption{Ablation inside the memory variant (practice set, best adapter).}
+\label{tab:\groupid-ablation}
+\begin{tabular}{lccc}
+\toprule
+Setting & Score & Memory recall & Tokens/turn \\
+\midrule
+\todo{e.g. budget 256} & & & \\
+\todo{budget 768 (default)} & & & \\
+\todo{budget 1536} & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Cost of each version.}
+\label{tab:\groupid-cost}
+\begin{tabular}{lccc}
+\toprule
+Version & Latency p50 (ms) & Latency p95 (ms) & Training GPU-hours \\
+\midrule
+M0+A0 & & & 0 \\
+Mx+A0 & & & 0 \\
+M0+Ax & & & \\
+Mx+Ax & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analysis}
+\label{sec:\groupid-analysis}
+
+\begin{table}[h]
+\centering\small
+\caption{Labelled failures per version (codes E1 to E8, from \texttt{ERRORS.csv}).}
+\label{tab:\groupid-errors}
+\begin{tabular}{lcccccccc}
+\toprule
+Version & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 \\
+\midrule
+M0+A0 & & & & & & & & \\
+Mx+Ax & & & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\todo{What the interaction and the failure counts tell you. Then two annotated traces, turn by turn:
+one success and one failure. Quote the memory read/write and the citations from the trace.}
+
+\section{Limitations and ethics}
+This is a course prototype, not legal advice; every answer shows the disclaimer. M3 only tracks sections the user \emph{names}: it does not decide that ``theft'' means PPC-379, and it cannot parse relative dates (``last Ramadan''). The corpus holds one consolidated text per section, so ``what applied when'' is derived from the years in the amendment notes, not from the text of older versions; a same-year amendment cannot be placed before or after the exact day, and notes without a year are listed but cannot be dated. Deviations from the fixed controls: \todo{None so far; confirm after the GPU runs. Final results must come from the \texttt{hf} backend.} \todo{Add the real limitations seen in the traces once real runs exist.}
+
+\section*{Contributions}
+\begin{itemize}[leftmargin=*,nosep]
+\item \todo{Member One: what they built, ran and wrote.}
+\item \todo{Member Two: ...}
+\item \todo{Member Three: ...}
+\end{itemize}
+
+\appendix
+\section{Appendix}
+\todo{Optional: extra tables, prompts by hash, more traces.}
+
+\end{document}

@@ -1,3 +1,30 @@
+# QanoonArena - group G00 (placeholder id) - M3 timeline memory + A2 (QLoRA SFT + DPO)
+
+> Status snapshot, 30 Nov 2026. Be careful to read which parts are **real runs** and which are **built and tested but not yet run on a GPU**.
+
+| Step | Item | Status |
+| --- | --- | --- |
+| 1 | `contrib/G00.jsonl` (10 sessions, 2 per type) | Written, passes `harness.validate_sessions --contrib` and the leakage check. Gold answers still need a human read-through; **`review/<group>.csv` is not done** (needs the other group's file from the instructor). |
+| 2 | M3 temporal memory (`agent/memory/m3_temporal.py`, `m3_parse.py`), `MEMORY.md` | Done. 12 unit tests pass (`pytest tests`). Switching off = `--memory M0`. |
+| 3 | A2 pipeline (`train/`), `MODEL_CARD.md` | Data builders and training scripts written; **no adapter has been trained**: the dev laptop has a 6 GB GPU and CPU-only torch. Needs a Colab T4 run. |
+| 4 | Citation checker (`agent/cite_check.py`: drops ungrounded ids), CI smoke gate, `scripts/dashboard.py`, `scripts/suggest_errors.py` | Code done and tested on throwaway mock runs. **No real traces, dashboard screenshot or labelled `ERRORS.csv` yet** (they need real runs). |
+| 5 | 4 versions x 3 seeds on dev and on the secret test, memory ablation | **Not run.** `results/` deliberately contains no mock files. |
+| 6 | `report/section.tex` | Method/limitations written; result tables, traces and member contributions are `\todo`. |
+| - | Secret test (released 28 Nov) | Not in this repo; not run. |
+
+Mock-backend runs only prove the pipeline works and are never reported as results.
+
+To produce the missing real results (Colab T4, or a local 8 GB+ GPU), see `train/README.md`, then:
+```bash
+python -m harness.build_sft_data --out data_sft.jsonl && python -m harness.leakage_check data_sft.jsonl
+# train SFT -> DPO (train/README.md), then
+bash scripts/run_all.sh G00 M3 A2 ./adapters/a2          # 4 versions x 3 seeds on dev
+python scripts/dashboard.py --group G00 --split dev
+python scripts/suggest_errors.py --group G00 --split dev > ERRORS_draft.csv   # then verify each label by hand
+```
+
+---
+
 # QanoonArena starter kit — AI-4016 Assignment 3
 
 This repository is your starting point for Assignment 3. It contains a working legal

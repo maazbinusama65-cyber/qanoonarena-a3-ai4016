@@ -11,3 +11,6 @@ data_sft*.jsonl
 report/*.aux
 report/*.log
 report/*.out
+data_dpo*.jsonl
+*.dpo_seed.jsonl
+train/data_*.jsonl

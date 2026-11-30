@@ -1,0 +1,23 @@
+{
+  "seed": 13,
+  "input_seeds": 1851,
+  "skipped_no_valid_negative": 0,
+  "pairs_before_cap": 1851,
+  "cap": 2000,
+  "pairs": 1851,
+  "per_kind": {
+    "abstain_overconfident": 187,
+    "false_abstain": 167,
+    "judgment_in_context": 42,
+    "judgment_random": 278,
+    "statute_neighbour": 1177
+  },
+  "per_type": {
+    "T1": 800,
+    "T2": 358,
+    "T3": 199,
+    "T4": 307,
+    "T5": 187
+  },
+  "false_abstain_share": 0.0902
+}
