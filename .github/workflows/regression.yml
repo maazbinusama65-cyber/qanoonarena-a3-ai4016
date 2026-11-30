@@ -15,7 +15,7 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     env:
-      GROUP: ${{ vars.QA_GROUP || 'G00' }}
+      GROUP: ${{ vars.QA_GROUP || 'G029' }}
       MEMORY: ${{ vars.QA_MEMORY || 'M0' }}
     steps:
       - uses: actions/checkout@v4

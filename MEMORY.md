@@ -1,4 +1,4 @@
-# MEMORY.md — Group G00 (placeholder: replace with the real group id), memory type M3 (timeline memory)
+# MEMORY.md — Group G029, memory type M3 (timeline memory)
 
 Code: `agent/memory/m3_temporal.py` (graph, read, write) and `agent/memory/m3_parse.py` (rules). Tests: `tests/test_m3_memory.py`.
 Switching it off: `--memory M0` (nothing else changes; the graph nodes `memory_read` / `memory_write` stay, only the implementation behind them differs).

@@ -1,10 +1,10 @@
-# QanoonArena - group G00 (placeholder id) - M3 timeline memory + A2 (QLoRA SFT + DPO)
+# QanoonArena - group G029 - M3 timeline memory + A2 (QLoRA SFT + DPO)
 
 > Status snapshot, 30 Nov 2026. Be careful to read which parts are **real runs** and which are **built and tested but not yet run on a GPU**.
 
 | Step | Item | Status |
 | --- | --- | --- |
-| 1 | `contrib/G00.jsonl` (10 sessions, 2 per type) | Written, passes `harness.validate_sessions --contrib` and the leakage check. Gold answers still need a human read-through; **`review/<group>.csv` is not done** (needs the other group's file from the instructor). |
+| 1 | `contrib/G029.jsonl` (10 sessions, 2 per type) | Written, passes `harness.validate_sessions --contrib` and the leakage check. Gold answers still need a human read-through; **`review/<group>.csv` is not done** (needs the other group's file from the instructor). |
 | 2 | M3 temporal memory (`agent/memory/m3_temporal.py`, `m3_parse.py`), `MEMORY.md` | Done. 12 unit tests pass (`pytest tests`). Switching off = `--memory M0`. |
 | 3 | A2 pipeline (`train/`), `MODEL_CARD.md` | Data builders and training scripts written; **no adapter has been trained**: the dev laptop has a 6 GB GPU and CPU-only torch. Needs a Colab T4 run. |
 | 4 | Citation checker (`agent/cite_check.py`: drops ungrounded ids), CI smoke gate, `scripts/dashboard.py`, `scripts/suggest_errors.py` | Code done and tested on throwaway mock runs. **No real traces, dashboard screenshot or labelled `ERRORS.csv` yet** (they need real runs). |
@@ -18,9 +18,9 @@ To produce the missing real results (Colab T4, or a local 8 GB+ GPU), see `train
 ```bash
 python -m harness.build_sft_data --out data_sft.jsonl && python -m harness.leakage_check data_sft.jsonl
 # train SFT -> DPO (train/README.md), then
-bash scripts/run_all.sh G00 M3 A2 ./adapters/a2          # 4 versions x 3 seeds on dev
-python scripts/dashboard.py --group G00 --split dev
-python scripts/suggest_errors.py --group G00 --split dev > ERRORS_draft.csv   # then verify each label by hand
+bash scripts/run_all.sh G029 M3 A2 ./adapters/a2          # 4 versions x 3 seeds on dev
+python scripts/dashboard.py --group G029 --split dev
+python scripts/suggest_errors.py --group G029 --split dev > ERRORS_draft.csv   # then verify each label by hand
 ```
 
 ---
@@ -85,7 +85,7 @@ pip install -r requirements.txt
 Check that everything works, with no model and no GPU:
 
 ```bash
-python -m harness.evaluate --group G00 --memory M0 --adapter A0 --split smoke --backend mock
+python -m harness.evaluate --group G029 --memory M0 --adapter A0 --split smoke --backend mock
 ```
 
 You should see a score table. The mock backend only proves the pipeline runs; never
