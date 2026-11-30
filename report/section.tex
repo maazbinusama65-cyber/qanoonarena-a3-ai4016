@@ -67,6 +67,9 @@ Mx+Ax & & & & & & \\
 \end{tabular}
 \end{table}
 
+
+\paragraph{Retrieval-only check (no model).} With the fixed BM25 retriever and top-5, the share of dev turns whose gold document is retrieved is: T1 0.95 $\rightarrow$ 0.95, T2 1.00 $\rightarrow$ 1.00, \textbf{T3 0.00 $\rightarrow$ 0.90}, \textbf{T4 0.00 $\rightarrow$ 1.00} (M0 $\rightarrow$ M3, 20 turns each; \texttt{scripts/retrieval\_check.py}). This isolates error E1 from the language model; it is not the competition score, and the model-based numbers in the tables below were \todo{not yet produced: require the GPU runs}.
+
 \paragraph{Effects.} Memory effect: \todo{+x.xx [a, b]} points. Training effect: \todo{+x.xx [a, b]}
 points. Interaction: \todo{+x.xx [a, b]} points. \todo{One sentence each: do memory and training add up,
 overlap or interfere?}

@@ -14,3 +14,5 @@ report/*.out
 data_dpo*.jsonl
 *.dpo_seed.jsonl
 train/data_*.jsonl
+data_dpo*.jsonl
+train/logs/tiny_*
