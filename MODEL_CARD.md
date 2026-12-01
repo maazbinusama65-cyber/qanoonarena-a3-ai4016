@@ -61,7 +61,10 @@ Not run. No scored evaluation of any version exists yet (no `results/` files fro
 ## Known failure cases
 None recorded: this needs scored runs and their traces.
 
-## DPO failure that was fixed (not yet re-run)
-The first DPO attempt stopped with a CUDA out-of-memory error on the T4: the fp32 logits of two ~2k-token sequences over the
-152k-word vocabulary are about 2.5 GB. `train/train_dpo.py` now sets `use_logits_to_keep=True` (logits only for the answer
-tokens; same loss) and the pipeline sets `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`. Commit 2cfb665.
+## DPO failure and the change made (not yet re-run)
+The first DPO attempt (TRL 0.29.1, Colab T4) stopped with a CUDA out-of-memory error in step 2, inside TRL's reference
+log-prob computation: two ~2k-token sequences over the 152k-word vocabulary give logits of about 2.5 GB, and TRL computes
+them for the policy and again for the reference in every step. `train/train_dpo.py` now sets `precompute_ref_log_probs=True`
+with batch size 1, so the frozen reference (a copy of the SFT adapter) is run once up front and its log-probs are stored.
+The DPO loss is unchanged; only the memory use per step drops. This has not been run on a GPU yet. An earlier attempt
+to use `use_logits_to_keep` was dropped because TRL 0.29.1 has no such option.
