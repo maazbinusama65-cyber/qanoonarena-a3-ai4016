@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 1 | `contrib/G029.jsonl` (10 sessions, 2 per type) | Written, passes `harness.validate_sessions --contrib` and the leakage check. Gold answers still need a human read-through; **`review/<group>.csv` is not done** (needs the other group's file from the instructor). |
 | 2 | M3 temporal memory (`agent/memory/m3_temporal.py`, `m3_parse.py`), `MEMORY.md` | Done. 12 unit tests pass (`pytest tests`). Switching off = `--memory M0`. |
-| 3 | A2 pipeline (`train/`), `MODEL_CARD.md` | Data builders and training scripts written; **no adapter has been trained**: the dev laptop has a 6 GB GPU and CPU-only torch. Needs a Colab T4 run. |
+| 3 | A2 pipeline (`train/`), `MODEL_CARD.md` | SFT stage **trained** on a Colab T4 (410 steps, 182 min, loss 2.00 to 0.11; `adapters/a1_sft`, logs in `train/logs/`). **DPO stage not completed** (T4 out-of-memory, fix pushed, not re-run), so no A2 adapter yet. |
 | 4 | Citation checker (`agent/cite_check.py`: drops ungrounded ids), CI smoke gate, `scripts/dashboard.py`, `scripts/suggest_errors.py` | Code done and tested on throwaway mock runs. **No real traces, dashboard screenshot or labelled `ERRORS.csv` yet** (they need real runs). |
 | 5 | 4 versions x 3 seeds on dev and on the secret test, memory ablation | **Not run.** `results/` deliberately contains no mock files. |
 | 6 | `report/section.tex` | Method/limitations written; result tables, traces and member contributions are `\todo`. |
