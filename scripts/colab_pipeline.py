@@ -15,12 +15,15 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SEED = 13
 VERSIONS = [("M0", "A0"), ("M3", "A0"), ("M0", "A2"), ("M3", "A2")]   # baseline first: efficiency is measured against it
 ADAPTERS = {"A1": "adapters/a1_sft", "A2": "adapters/a2"}
+START = time.time()
+BUDGET = {"hours": None, "last": 0.0}   # --max-hours guard: stop before a run that would not finish in time
 SYNC = ["adapters", "results", "traces", "train/logs", "report/dashboard.png", "report/dashboard.md", "submission", "ERRORS_draft.csv"]
 
 
@@ -71,12 +74,21 @@ def run_eval(group: str, mem: str, ad: str, split: str, secret: str | None, dry:
     if done.exists():
         print(f"skip {done.name} (exists)")
         return
+    if BUDGET["hours"] is not None:
+        elapsed = (time.time() - START) / 3600
+        if elapsed + BUDGET["last"] * 1.15 > BUDGET["hours"]:
+            print(f"
+TIME GUARD: {elapsed:.1f} h used, last run took {BUDGET['last']:.1f} h, budget {BUDGET['hours']} h. "
+                  f"Stopping before {done.name}; finished runs are saved. Run the same command in a new session to continue.")
+            raise SystemExit(0)
+    t0 = time.time()
     cmd = ["-m", "harness.evaluate", "--group", group, "--memory", mem, "--adapter", ad,
            "--seed", str(SEED), "--backend", "hf", "--quiet"]
     cmd += ["--split", "test", "--questions", secret] if secret else ["--split", split]
     if ad in ADAPTERS:
         cmd += ["--adapter-path", ADAPTERS[ad]]
     sh(py(*cmd), dry)
+    BUDGET["last"] = (time.time() - t0) / 3600
 
 
 def main() -> None:
@@ -86,10 +98,12 @@ def main() -> None:
     ap.add_argument("--secret", help="path to secret_test_questions.jsonl (skip the secret test if omitted)")
     ap.add_argument("--train-type", choices=["A1", "A2"], default="A2",
                     help="A1 = SFT-only (skips DPO; versions M0/M3 x A0/A1) when GPU hours run out")
+    ap.add_argument("--max-hours", type=float, help="stop cleanly before a run that would pass this many hours (Kaggle: 11)")
     ap.add_argument("--trial", action="store_true", help="time 5 SFT steps, then stop")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     drive, dry = Path(a.drive), a.dry_run
+    BUDGET["hours"] = a.max_hours
     drive.mkdir(parents=True, exist_ok=True)
 
     if a.trial:
