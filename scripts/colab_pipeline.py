@@ -77,8 +77,7 @@ def run_eval(group: str, mem: str, ad: str, split: str, secret: str | None, dry:
     if BUDGET["hours"] is not None:
         elapsed = (time.time() - START) / 3600
         if elapsed + BUDGET["last"] * 1.15 > BUDGET["hours"]:
-            print(f"
-TIME GUARD: {elapsed:.1f} h used, last run took {BUDGET['last']:.1f} h, budget {BUDGET['hours']} h. "
+            print(f"\nTIME GUARD: {elapsed:.1f} h used, last run took {BUDGET['last']:.1f} h, budget {BUDGET['hours']} h. "
                   f"Stopping before {done.name}; finished runs are saved. Run the same command in a new session to continue.")
             raise SystemExit(0)
     t0 = time.time()
