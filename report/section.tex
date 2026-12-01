@@ -39,7 +39,8 @@ M3 is a per-conversation temporal graph, rebuilt on \texttt{reset}. It is rule-b
 \emph{Read policy.} The text under \texttt{MEMORY} lists notes, party, retracted and current dated facts, then for the section in focus (named in the question, else the last one the user named) its amendment years, the latest amendment, and an ``as of'' line that splits the amendments into those made by the matter date (or the date asked about) and those made after it. Lines are ordered by importance and the oldest notes are dropped first to fit the 768-token budget. The \texttt{retrieval\_hint} adds the Act, section number and ``Amendment notes amended'' and, when the question names no section or refers back, the keywords of the user's matter statement, so the fixed BM25 retriever can find the section.
 
 \subsection{Training}
-Base model \texttt{Qwen3-4B-Instruct-2507}, 4-bit NF4 QLoRA, all hyperparameters from \texttt{config.yaml} (r=16, $\alpha$=32, dropout 0.05, 2 epochs, SFT lr $2\times10^{-4}$, DPO $\beta$=0.1 and lr $5\times10^{-5}$, max length 2048, at most 2000 examples, seed 13). \textbf{SFT:} prompts are built by \texttt{harness.build\_sft\_data} in the bot's exact prompt format from the \texttt{train} split only; \texttt{harness.leakage\_check} reports no overlap with the evaluation questions. \textbf{DPO:} the chosen reply is the gold JSON answer; the rejected reply has the same format but a \emph{wrong citation}, built deterministically from a fixed seed: a neighbouring section of the same Act that is not a gold citation (another real case id for judgments); for refusal turns a confident answer with a plausible wrong citation; and for a minority of turns an unnecessary ``I am not sure''. Every rejected citation exists in the corpus and is disjoint from the gold set. Scripts are in \texttt{train/}. \todo{Adapter link/hash, GPU used, training time and loss graph from MODEL\_CARD.md once the Colab run has finished.}
+Base model \texttt{Qwen3-4B-Instruct-2507}, 4-bit NF4 QLoRA, all hyperparameters from \texttt{config.yaml} (r=16, $\alpha$=32, dropout 0.05, 2 epochs, SFT lr $2\times10^{-4}$, DPO $\beta$=0.1 and lr $5\times10^{-5}$, max length 2048, at most 2000 examples, seed 13). \textbf{SFT:} prompts are built by \texttt{harness.build\_sft\_data} in the bot's exact prompt format from the \texttt{train} split only; \texttt{harness.leakage\_check} reports no overlap with the evaluation questions. \textbf{DPO:} the chosen reply is the gold JSON answer; the rejected reply has the same format but a \emph{wrong citation}, built deterministically from a fixed seed: a neighbouring section of the same Act that is not a gold citation (another real case id for judgments); for refusal turns a confident answer with a plausible wrong citation; and for a minority of turns an unnecessary ``I am not sure''. Every rejected citation exists in the corpus and is disjoint from the gold set. Scripts are in \texttt{train/}.
+\emph{What was actually run.} SFT finished on a Colab Tesla T4 (batch 1$\times$8 accumulation, fp16, 4-bit base): 410 optimizer steps in 181.8 minutes (about 3.0 GPU-hours), training loss 2.00 at step 1 and 0.11 at step 410. Of 1{,}851 SFT examples, 215 were longer than the 2048-token limit and were dropped (right-truncation would cut off the answer), so 1{,}636 were used; no hyperparameter was changed. The adapter (hash \texttt{b7675f1d2bad}) is the SFT stage only. There is no held-out loss, so the curve shows fit, not generalisation. 1{,}851 DPO pairs were built (statute neighbour 1{,}177, random judgment 278, abstain-overconfident 187, false abstain 167, in-context judgment 42). A DPO run started from the SFT adapter reached about step 55 of 205 before the free GPU quota ended; no checkpoint had been saved, so \textbf{no A2 adapter exists}. In that console log (not saved as a file) the reward accuracy was 1.0 and the reward margin about 10 by step 30, i.e.\ the wrong-citation pairs were separated almost immediately, so most later steps carry little signal. A first DPO attempt had failed with out-of-memory errors on the T4 (full-sequence fp32 logits for two 2k-token sequences); the run above used the allocator setting \texttt{expandable\_segments}. The scripts now save resumable checkpoints during DPO.
 
 \subsection{Citation monitor}
 \texttt{cite\_check} \emph{drops} every citation that was not in the retrieved documents or the memory text of that turn, or that does not exist in the corpus, and records the dropped ids and the flag \texttt{answer\_left\_uncited} in the trace. It never rewrites the answer and never forces an abstention: blocking would raise wrong refusals (E7), which the score also penalises.
@@ -47,32 +48,28 @@ Base model \texttt{Qwen3-4B-Instruct-2507}, 4-bit NF4 QLoRA, all hyperparameters
 \section{Results}
 \label{sec:\groupid-results}
 
-Table~\ref{tab:\groupid-main} gives the four versions on the practice set, the mean over the three
-fixed seeds, with 95\% bootstrap confidence intervals over conversations. Paste the rows printed
-by \texttt{python -m harness.summarize --group \groupid{} --split dev --latex}.
+\textbf{No scored evaluation of any version has been completed.} The GPU quota ended during DPO, so the four versions were never run on the \texttt{hf} backend, and no result files, dashboard or traces from real runs exist. Table~\ref{tab:\groupid-main} is therefore left empty rather than filled with estimates. Mock-backend runs only prove that the pipeline is wired and are not reported.
 
 \begin{table}[h]
 \centering\small
-\caption{Four versions of group \groupid{} on the practice set (mean of 3 seeds, 95\% CI).}
+\caption{Four versions of group \groupid{} on the practice set. No results were produced.}
 \label{tab:\groupid-main}
 \begin{tabular}{lcccccr}
 \toprule
 Version & Score & Accuracy & Citation F1 & Abstain F1 & Memory recall & Tokens/turn \\
 \midrule
-M0+A0 & \todo{} & & & & & \\
-Mx+A0 & & & & & & \\
-M0+Ax & & & & & & \\
-Mx+Ax & & & & & & \\
+M0+A0 & not run & not run & not run & not run & not run & not run \\
+M3+A0 & not run & not run & not run & not run & not run & not run \\
+M0+A2 & not run & not run & not run & not run & not run & not run \\
+M3+A2 & not run & not run & not run & not run & not run & not run \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 
-\paragraph{Retrieval-only check (no model).} With the fixed BM25 retriever and top-5, the share of dev turns whose gold document is retrieved is: T1 0.95 $\rightarrow$ 0.95, T2 1.00 $\rightarrow$ 1.00, \textbf{T3 0.00 $\rightarrow$ 0.90}, \textbf{T4 0.00 $\rightarrow$ 1.00} (M0 $\rightarrow$ M3, 20 turns each; \texttt{scripts/retrieval\_check.py}). This isolates error E1 from the language model; it is not the competition score, and the model-based numbers in the tables below were \todo{not yet produced: require the GPU runs}.
+\paragraph{Retrieval-only check (no model).} With the fixed BM25 retriever and top-5, the share of dev turns whose gold document is retrieved is: T1 0.95 $\rightarrow$ 0.95, T2 1.00 $\rightarrow$ 1.00, \textbf{T3 0.00 $\rightarrow$ 0.90}, \textbf{T4 0.00 $\rightarrow$ 1.00} (M0 $\rightarrow$ M3, 20 turns each; \texttt{scripts/retrieval\_check.py}). This isolates error E1 from the language model; it is not the competition score and says nothing about answer accuracy.
 
-\paragraph{Effects.} Memory effect: \todo{+x.xx [a, b]} points. Training effect: \todo{+x.xx [a, b]}
-points. Interaction: \todo{+x.xx [a, b]} points. \todo{One sentence each: do memory and training add up,
-overlap or interfere?}
+\paragraph{Effects.} The memory, training and interaction effects cannot be estimated because the four versions were not run. The only evidence is the model-free retrieval check above, which supports the memory design for the T3 and T4 question types and nothing else.
 
 \begin{table}[h]
 \centering\small
@@ -82,9 +79,9 @@ overlap or interfere?}
 \toprule
 Setting & Score & Memory recall & Tokens/turn \\
 \midrule
-\todo{e.g. budget 256} & & & \\
-\todo{budget 768 (default)} & & & \\
-\todo{budget 1536} & & & \\
+budget 256 & not run & not run & not run \\
+budget 768 (default) & not run & not run & not run \\
+budget 1536 & not run & not run & not run \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -97,10 +94,11 @@ Setting & Score & Memory recall & Tokens/turn \\
 \toprule
 Version & Latency p50 (ms) & Latency p95 (ms) & Training GPU-hours \\
 \midrule
-M0+A0 & & & 0 \\
-Mx+A0 & & & 0 \\
-M0+Ax & & & \\
-Mx+Ax & & & \\
+M0+A0 & not run & not run & 0 \\
+M3+A0 & not run & not run & 0 \\
+M0+A2 & not run & not run & 3.0 (SFT only; DPO unfinished) \\
+M3+A2 & not run & not run & 3.0 (SFT only; DPO unfinished) \\
+
 \bottomrule
 \end{tabular}
 \end{table}
@@ -116,17 +114,17 @@ Mx+Ax & & & \\
 \toprule
 Version & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 \\
 \midrule
-M0+A0 & & & & & & & & \\
-Mx+Ax & & & & & & & & \\
+M0+A0 & not run & & & & & & & \\
+M3+A2 & not run & & & & & & & \\
+
 \bottomrule
 \end{tabular}
 \end{table}
 
-\todo{What the interaction and the failure counts tell you. Then two annotated traces, turn by turn:
-one success and one failure. Quote the memory read/write and the citations from the trace.}
+No error analysis is possible: it needs scored runs, and no labelled failures (\texttt{ERRORS.csv}) or real traces exist. What can be said from the work done is design-level. (i) M3 targets the failures where the baseline retriever cannot find the right section: T3 (a fact stated earlier) and T4 (an amendment date), where the retrieval check goes from 0.00 to 0.90 and 1.00; this addresses E1 (gold document not retrieved), not E3/E4 (wrong use of what was retrieved or remembered). (ii) The DPO pairs differ from the gold reply only in the cited id, and the reward margin saturated early, so DPO may mainly teach the model to avoid neighbouring-section citations and could over-fit that one signal; this was not tested. (iii) Two example traces (one success, one failure) are not included because there are no real traces.
 
 \section{Limitations and ethics}
-This is a course prototype, not legal advice; every answer shows the disclaimer. M3 only tracks sections the user \emph{names}: it does not decide that ``theft'' means PPC-379, and it cannot parse relative dates (``last Ramadan''). The corpus holds one consolidated text per section, so ``what applied when'' is derived from the years in the amendment notes, not from the text of older versions; a same-year amendment cannot be placed before or after the exact day, and notes without a year are listed but cannot be dated. Deviations from the fixed controls: \todo{None so far; confirm after the GPU runs. Final results must come from the \texttt{hf} backend.} \todo{Add the real limitations seen in the traces once real runs exist.}
+This is a course prototype, not legal advice; every answer shows the disclaimer. M3 only tracks sections the user \emph{names}: it does not decide that ``theft'' means PPC-379, and it cannot parse relative dates (``last Ramadan''). The corpus holds one consolidated text per section, so ``what applied when'' is derived from the years in the amendment notes, not from the text of older versions; a same-year amendment cannot be placed before or after the exact day, and notes without a year are listed but cannot be dated. \textbf{Incomplete work.} The free GPU quota ended during DPO. The report therefore contains the SFT run, the DPO data and a retrieval-only check, but no scored results, no memory-budget ablation, no labelled errors, no real traces and no secret-test submission produced by a trained adapter. The four versions were planned to be run with one seed (13) instead of the three fixed seeds. DPO pairs are easy to separate (reward margin about 10 by step 30), and SFT loss was measured on training data only. Any result table in a final submission must come from the \texttt{hf} backend on the pinned model; mock runs are not results.
 
 \section*{Contributions}
 \begin{itemize}[leftmargin=*,nosep]
