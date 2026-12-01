@@ -11,6 +11,7 @@ Seed 13 only: log this as a deviation (3 seeds were not run) in DEVIATIONS.md an
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -26,7 +27,8 @@ ADAPTER = "adapters/a2"
 def sh(cmd: list[str], dry: bool) -> None:
     print("\n$", " ".join(cmd), flush=True)
     if not dry:
-        subprocess.run(cmd, cwd=ROOT, check=True)
+        subprocess.run(cmd, cwd=ROOT, check=True,
+                       env={**os.environ, "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"})
 
 
 def py(*args: str) -> list[str]:

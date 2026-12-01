@@ -63,7 +63,10 @@ def main(argv=None) -> None:
     model = PeftModel.from_pretrained(base, plan.adapter_in, is_trainable=True)   # continue from SFT
     model.print_trainable_parameters()
 
-    extra = dict(beta=plan.dpo_beta, max_prompt_length=plan.max_seq_len, precompute_ref_log_probs=False)
+    # use_logits_to_keep: compute logits only for the answer tokens (same loss, far less memory: the
+    # full-sequence fp32 logits of 2 x ~2k tokens x 152k vocab are ~2.5 GB and OOM a 16 GB T4).
+    extra = dict(beta=plan.dpo_beta, max_prompt_length=plan.max_seq_len, precompute_ref_log_probs=False,
+                 use_logits_to_keep=True)
     args = C.make_args(DPOConfig, **C.common_train_args(plan, mode, n_steps, f"outputs/{plan.run_name}"), **extra)
     # ref_model=None: TRL derives the reference from the PEFT model (see module docstring).
     trainer = C.make_trainer(DPOTrainer, model=model, ref_model=None, args=args, train_dataset=Dataset.from_list(rows),
