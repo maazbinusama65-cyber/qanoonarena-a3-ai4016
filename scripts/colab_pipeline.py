@@ -20,8 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SEED = 13
 VERSIONS = [("M0", "A0"), ("M3", "A0"), ("M0", "A2"), ("M3", "A2")]   # baseline first: efficiency is measured against it
+ADAPTERS = {"A1": "adapters/a1_sft", "A2": "adapters/a2"}
 SYNC = ["adapters", "results", "traces", "train/logs", "report/dashboard.png", "report/dashboard.md", "submission", "ERRORS_draft.csv"]
-ADAPTER = "adapters/a2"
 
 
 def sh(cmd: list[str], dry: bool) -> None:
@@ -74,8 +74,8 @@ def run_eval(group: str, mem: str, ad: str, split: str, secret: str | None, dry:
     cmd = ["-m", "harness.evaluate", "--group", group, "--memory", mem, "--adapter", ad,
            "--seed", str(SEED), "--backend", "hf", "--quiet"]
     cmd += ["--split", "test", "--questions", secret] if secret else ["--split", split]
-    if ad == "A2":
-        cmd += ["--adapter-path", ADAPTER]
+    if ad in ADAPTERS:
+        cmd += ["--adapter-path", ADAPTERS[ad]]
     sh(py(*cmd), dry)
 
 
@@ -84,6 +84,8 @@ def main() -> None:
     ap.add_argument("--group", required=True)
     ap.add_argument("--drive", required=True, help="folder on Google Drive used for checkpoints")
     ap.add_argument("--secret", help="path to secret_test_questions.jsonl (skip the secret test if omitted)")
+    ap.add_argument("--train-type", choices=["A1", "A2"], default="A2",
+                    help="A1 = SFT-only (skips DPO; versions M0/M3 x A0/A1) when GPU hours run out")
     ap.add_argument("--trial", action="store_true", help="time 5 SFT steps, then stop")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
@@ -105,12 +107,13 @@ def main() -> None:
     if not (ROOT / "adapters/a1_sft/adapter_config.json").exists():
         sh(py("-m", "train.train_sft"), dry)
         sync(drive, "up", dry)
-    if not (ROOT / ADAPTER / "adapter_config.json").exists():
-        sh(py("-m", "train.train_dpo"), dry)
+    versions = VERSIONS if a.train_type == "A2" else [(m, "A1" if t == "A2" else t) for m, t in VERSIONS]
+    if a.train_type == "A2" and not (ROOT / ADAPTERS["A2"] / "adapter_config.json").exists():
+        sh(py("-m", "train.train_dpo", "--ckpt-dir", str(drive / "dpo_ckpt")), dry)
         sh(py("-m", "train.plot_loss"), dry)
         sync(drive, "up", dry)
 
-    for mem, ad in VERSIONS:                                                    # dev, seed 13
+    for mem, ad in versions:                                                    # dev, seed 13
         run_eval(a.group, mem, ad, "dev", None, dry)
         sync(drive, "up", dry)
     sh(py("scripts/dashboard.py", "--group", a.group, "--split", "dev"), dry)
@@ -122,7 +125,7 @@ def main() -> None:
     sync(drive, "up", dry)
 
     if a.secret:                                                                # secret test, seed 13
-        for mem, ad in VERSIONS:
+        for mem, ad in versions:
             run_eval(a.group, mem, ad, "test", a.secret, dry)
             sync(drive, "up", dry)
         sh(py("-m", "harness.trace_export", "--group", a.group, "--split", "test"), dry)

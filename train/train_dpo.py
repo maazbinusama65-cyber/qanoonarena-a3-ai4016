@@ -29,6 +29,8 @@ def main(argv=None) -> None:
     p = argparse.ArgumentParser(description="DPO on data_dpo.jsonl, continuing from the SFT adapter")
     C.add_common_args(p)
     p.add_argument("--sft-adapter", help="SFT adapter to continue from (default adapters/a1_sft)")
+    p.add_argument("--ckpt-dir", help="write resumable checkpoints here (e.g. a Google Drive folder); resumes if one exists")
+    p.add_argument("--save-steps", type=int, default=20, help="checkpoint every N optimizer steps (with --ckpt-dir)")
     a = p.parse_args(argv)
     cfg = C.load_config()
     plan = C.resolve_plan("dpo", a, cfg)
@@ -70,7 +72,10 @@ def main(argv=None) -> None:
     # (use_logits_to_keep does not exist in TRL 0.29.1 DPOConfig, so it is not used.)
     extra = dict(beta=plan.dpo_beta, max_prompt_length=plan.max_seq_len, precompute_ref_log_probs=True,
                  precompute_ref_batch_size=1)
-    args = C.make_args(DPOConfig, **C.common_train_args(plan, mode, n_steps, f"outputs/{plan.run_name}"), **extra)
+    targs = C.common_train_args(plan, mode, n_steps, a.ckpt_dir or f"outputs/{plan.run_name}")
+    if a.ckpt_dir:   # a quota cut-off or disconnect must not lose hours of DPO
+        targs.update(save_strategy="steps", save_steps=a.save_steps, save_total_limit=2)
+    args = C.make_args(DPOConfig, **targs, **extra)
     # ref_model=None: TRL derives the reference from the PEFT model (see module docstring).
     trainer = C.make_trainer(DPOTrainer, model=model, ref_model=None, args=args, train_dataset=Dataset.from_list(rows),
                              processing_class=tok, callbacks=[C.make_loss_callback(C.LOG_DIR / f"{plan.run_name}_loss.csv")])
@@ -80,10 +85,13 @@ def main(argv=None) -> None:
     reference = "frozen_copy_of_sft_adapter" if has_ref else "base_model_adapter_disabled"
     print(f"reference policy: {reference}")
 
+    ckpts = sorted(Path(a.ckpt_dir).glob("checkpoint-*"), key=lambda q: int(q.name.split("-")[1])) if a.ckpt_dir else []
+    resume = str(ckpts[-1]) if ckpts else None
+    print(f"resuming from {resume}" if resume else "starting DPO from step 0")
     with C.RunMeter() as meter:
-        trainer.train()
+        trainer.train(resume_from_checkpoint=resume)
     C.save_adapter(trainer.model, tok, plan.adapter_out)
-    meta = C.write_meta(plan, stats, meter, trainer, {"data": data_path, "reference_policy": reference})
+    meta = C.write_meta(plan, stats, meter, trainer, {"data": data_path, "reference_policy": reference, "resumed_from": resume})
     print(f"DPO done in {meter.result()['train_minutes']} min -> {plan.adapter_out}; meta {meta}")
 
 
