@@ -1,0 +1,55 @@
+config,seed,session_id,turn,code,secondary_code,note
+M0+A0,13,DEV-T3-0052,5,E3,E7,M0 forgot the matter from turn 1 (outside the 2-turn window); abstained; PPC/CA docs not retrieved
+M3+A0,13,DEV-T2-0029,1,E8,,"right case SHC-142008 cited as '[SHC-142008] Title...' not the bare id, so the citation was dropped; answer also omits s.382"
+M0+A0,13,DEV-T3-0054,5,E3,E7,M0 forgot the matter; abstained
+M3+A0,13,DEV-T4-0070,4,E2,,named the 1960 Ordinance as latest change; gold amendment year is 1964
+M0+A0,13,DEV-T3-0047,5,E1,,text says s.145 but gold doc CA-145 not retrieved and no valid citation
+M3+A0,13,DEV-T1-0002,1,E5,,cited TPA-70 in addition to gold TPA-63
+M0+A0,13,DEV-T3-0050,4,E3,E5,"M0 forgot the matter, said no section applies and cited unrelated TPA-12/133"
+M3+A0,13,DEV-T1-0010,1,E1,,"gold PPC-332 not retrieved; listed other hurt sections (337I, 337G...)"
+M0+A0,13,DEV-T3-0045,4,E5,E1,text names s.145 (correct) but cited SHC judgments that do not support it; PPC-145 not retrieved
+M3+A0,13,DEV-T3-0053,5,E7,,M3 retrieved PPC-499 yet abstained and said the facts mention no defamation
+M0+A0,13,DEV-T3-0044,4,E3,E7,M0 forgot the matter; abstained
+M3+A0,13,DEV-T3-0054,5,E1,E7,M3 retrieval did not find PPC-124A; abstained
+M0+A0,13,DEV-T2-0040,1,E8,,right case SHC-144660 cited as '[SHC-144660] Title...' so the citation was dropped; answer text correct
+M3+A0,13,DEV-T3-0058,5,E5,,M3 retrieved both TPA-70 and TPA-63 but answered and cited TPA-70
+M0+A0,13,DEV-T4-0074,4,E3,E7,M0 forgot which section was named in turn 1; abstained
+M3+A0,13,DEV-T5-0091,1,E6,,SRA-113 does not exist; model answered with CPC-113 instead of abstaining
+M0+A0,13,DEV-T3-0049,4,E1,E5,M0 answered s.304 and cited SHC cases; PPC-300 not retrieved
+M3+A0,13,DEV-T4-0069,4,E2,E7,AA-18 retrieved but model said no amendment notes exist; gold change is 2001
+M0+A0,13,DEV-T1-0010,1,E1,,gold PPC-332 not retrieved (same as the M3 run)
+M3+A0,13,DEV-T2-0040,1,E8,,right case cited as '[SHC-144660] Title...' so the citation was dropped
+M0+A0,13,DEV-T4-0063,5,E3,E7,M0 forgot the section named earlier; abstained
+M3+A0,13,DEV-T2-0039,1,E8,,right case cited as '[SHC-138276] Title...' so the citation was dropped
+M0+A0,13,DEV-T1-0002,1,E5,,cited TPA-70 in addition to gold TPA-63
+M3+A0,13,DEV-T3-0049,4,E1,E7,M3 did not retrieve PPC-300 (got 317-320); abstained
+M0+A0,13,DEV-T3-0053,5,E3,E7,M0 forgot the matter; abstained
+M3+A0,13,DEV-T5-0094,1,E6,,AA-143 does not exist; model answered with AA-20 instead of abstaining
+M0+A0,13,DEV-T2-0029,1,E8,,right case cited as '[SHC-142008] Title...' so the citation was dropped
+M0+A0,13,DEV-T4-0075,5,E3,E7,M0 forgot the section named earlier; abstained
+M0+A0,13,DEV-T4-0061,4,E3,E7,M0 forgot the section named earlier; said documents have no amendment info
+M0+A0,13,DEV-T4-0065,5,E5,,"year 2016 correct but cited SHC-137410, not CPC-104"
+M0+A0,13,DEV-T4-0066,4,E3,E7,M0 forgot the section named earlier; abstained
+M0+A0,13,DEV-T4-0079,5,E1,,year 2002 correct but PPC-160 not retrieved and no citation
+M0+A0,13,DEV-T3-0059,4,E3,E7,M0 forgot the matter; abstained
+M0+A0,13,DEV-T4-0078,4,E2,,gave Act XV of 2010; gold amendment is 1997
+M0+A0,13,DEV-T5-0091,1,E6,,SRA-113 does not exist; model answered with CPC-113 instead of abstaining
+M0+A0,13,DEV-T4-0062,4,E3,E7,M0 forgot the section named earlier; abstained
+M0+A0,13,DEV-T3-0043,5,E3,E7,M0 forgot the matter; abstained and cited CA-17
+M0+A0,13,DEV-T3-0051,5,E3,E7,M0 forgot the matter; abstained
+M0+A0,13,DEV-T3-0058,5,E5,E1,text names s.63 (correct) but cited TPA-77; TPA-63 not retrieved
+M0+A0,13,DEV-T3-0055,5,E3,E7,M0 forgot the matter; abstained
+M0+A0,13,DEV-T3-0060,5,E3,E7,M0 forgot the matter; abstained
+M0+A0,13,DEV-T3-0042,5,E3,E7,M0 forgot the matter; abstained
+M0+A0,13,DEV-T3-0046,4,E1,,text says s.413 but PPC-413 not retrieved and no citation
+M0+A0,13,DEV-T3-0041,5,E1,,text says s.86 but PPC-86 not retrieved and no citation
+M0+A0,13,DEV-T3-0048,5,E3,E7,M0 forgot the matter; abstained
+M0+A0,13,DEV-T4-0076,5,E3,E7,M0 forgot the section named earlier; abstained
+M0+A0,13,DEV-T4-0071,5,E3,E7,M0 forgot the section named earlier; abstained
+M0+A0,13,DEV-T3-0057,4,E3,E7,M0 forgot the matter; abstained
+M0+A0,13,DEV-T3-0056,4,E3,E7,M0 forgot the matter; abstained
+M0+A0,13,DEV-T2-0039,1,E8,,right case cited as '[SHC-138276] Title...' so the citation was dropped
+M0+A0,13,DEV-T4-0077,4,E3,E7,M0 forgot the section named earlier; abstained
+M0+A0,13,DEV-T4-0070,4,E2,,gave the 1960 Ordinance; gold year 1964
+M0+A0,13,DEV-T4-0069,4,E2,,gave the 1981 Ordinance; gold year 2001
+M0+A0,13,DEV-T4-0072,5,E3,E7,M0 forgot the section named earlier; abstained

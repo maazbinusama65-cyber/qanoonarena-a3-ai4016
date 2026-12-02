@@ -102,3 +102,14 @@ def test_citation_checker_drops_ungrounded_and_nonexistent():
 def test_citation_checker_leaves_grounded_answers_untouched():
     ans, flags = check(Answer("x", ["PPC-379"]), {"PPC-379"}, CORPUS)
     assert ans.citations == ["PPC-379"] and flags["action"] == "none"
+
+
+def test_full_act_names_are_recognised_with_capitals():
+    # Regression: "Arms Act", "Contract Act" and "Limitation Act" were only matched in lower case, so
+    # "section 18 of the Arms Act, 1878" resolved to PPC-18 (found while labelling dev errors).
+    assert P.act_in("section 18 of the Arms Act, 1878") == ["AA"]
+    assert P.act_in("section 19A of the Contract Act, 1872") == ["CA"]
+    assert P.act_in("section 5 of the Limitation Act, 1908") == ["LA"]
+    assert P.act_in("la la ca aa") == []          # bare lower-case abbreviations must not match
+    found = P.find_sections("I am preparing a case note on section 18 of the Arms Act, 1878.", CORPUS)
+    assert [s.doc_id for s in found] == ["AA-18"]

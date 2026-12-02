@@ -18,11 +18,11 @@ _MON = r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?
 ACT_NAMES = {
     "PPC": r"pakistan penal code|penal code|ppc",
     "CPC": r"code of civil procedure|civil procedure code|cpc",
-    "CA": r"contract act|\bca\b",
-    "LA": r"limitation act|\bla\b",
+    "CA": r"(?i:contract act)|\bCA\b",      # full name any case, abbreviation upper case only
+    "LA": r"(?i:limitation act)|\bLA\b",
     "SRA": r"specific relief act|sra",
     "TPA": r"transfer of property act|tpa",
-    "AA": r"arms act|\baa\b",
+    "AA": r"(?i:arms act)|\bAA\b",
 }
 ACT_FULL = {
     "PPC": "Pakistan Penal Code, 1860", "CPC": "Code of Civil Procedure, 1908",
