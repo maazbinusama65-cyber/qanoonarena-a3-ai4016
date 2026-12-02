@@ -1,8 +1,6 @@
 % =====================================================================
-% QanoonArena - AI-4016 Assignment 3 - Step 6 paper section template
-% Copy to report/section.tex, fill in, and compile:  pdflatex section.tex
-% Keep the headings, table layouts and macros: your section is merged
-% into the class paper as it is. Limit: 3 pages plus appendix.
+% QanoonArena - AI-4016 Assignment 3 - Step 6 paper section
+% Compile:  pdflatex section.tex   (twice).  Limit: 3 pages plus appendix.
 % =====================================================================
 \documentclass[11pt]{article}
 \usepackage[a4paper,margin=2.2cm]{geometry}
@@ -13,12 +11,13 @@
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \usepackage{enumitem}
+\emergencystretch=2em
 
 % ---- fill these in ---------------------------------------------------
 \newcommand{\groupid}{G029}
 \newcommand{\memtype}{M3 (timeline memory)}
 \newcommand{\traintype}{A1 (QLoRA SFT); A2 (+DPO) not completed}
-\newcommand{\members}{Member One, Member Two, Member Three}
+\newcommand{\members}{Anas Imran (i221319), Hamza Farooq, Maaz bin Usama (i221379)}
 % ----------------------------------------------------------------------
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
@@ -27,36 +26,36 @@
 \date{AI-4016 Agentic AI, Fall 2026, FAST-NUCES Islamabad}
 
 \begin{document}
+\sloppy
 \maketitle
 
 \section{Method}
 \label{sec:\groupid-method}
 
 \subsection{Memory}
-M3 is a per-conversation temporal graph, rebuilt on \texttt{reset}. It is rule-based (no model call), so it is identical for all seeds and adds no generation tokens.
-\emph{Nodes and edges.} \texttt{matter}$\rightarrow$ ISO date via \texttt{occurred\_on} (label event/fir/contract/arrest/hearing); \texttt{matter}$\rightarrow$ section id via \texttt{concerns} (e.g.\ PPC-379, checked to exist in the corpus); \texttt{matter}$\rightarrow$ role via \texttt{involves} (neighbour, bank, \dots); \texttt{matter}$\rightarrow$ one short line of what the user said via \texttt{noted}; and, for every section the user names, \texttt{section}$\rightarrow$ instrument and year via \texttt{amended\_by}, parsed from the official amendment notes in the corpus. Every edge has an \texttt{active} flag and the turn at which it was retracted.
-\emph{Write policy.} After each turn only user-stated facts are written: dates (normalised from ``3 March 2025'', ISO, \texttt{dd/mm/yyyy}, month or year only), sections, parties and a note. A bare date inside a question is the date asked about and is not stored. The bot's answer, its citations, retrieved documents and tool output are never stored. \emph{Corrections:} a cue word (\emph{sorry, I meant, actually, mistake}) plus a new date, section or party retracts the earlier edge (kept as history) and adds the new one.
-\emph{Read policy.} The text under \texttt{MEMORY} lists notes, party, retracted and current dated facts, then for the section in focus (named in the question, else the last one the user named) its amendment years, the latest amendment, and an ``as of'' line that splits the amendments into those made by the matter date (or the date asked about) and those made after it. Lines are ordered by importance and the oldest notes are dropped first to fit the 768-token budget. The \texttt{retrieval\_hint} adds the Act, section number and ``Amendment notes amended'' and, when the question names no section or refers back, the keywords of the user's matter statement, so the fixed BM25 retriever can find the section.
+M3 is a rule-based, per-conversation temporal graph (no model call, so identical for all seeds), rebuilt on \texttt{reset}.
+\emph{Graph:} matter$\rightarrow$date (\texttt{occurred\_on}, labelled event/fir/contract/arrest/hearing), matter$\rightarrow$section id (\texttt{concerns}, checked against the corpus), matter$\rightarrow$role (\texttt{involves}), matter$\rightarrow$a short note, and for every section the user names, section$\rightarrow$instrument and year (\texttt{amended\_by}) parsed from the official amendment notes. Each edge has an \texttt{active} flag and the turn at which it was retracted.
+\emph{Write:} only user-stated dates, sections, parties and a note are stored; the bot's answers, citations, retrieved documents and tool output never are, and a bare date inside a question is not stored. A correction cue (\emph{sorry, I meant, actually}) with a new value retracts the old edge (kept as history).
+\emph{Read:} a ``matter timeline'' (notes, party, retracted and current dated facts; for the section in focus its amendment years, the latest amendment, and an ``as of'' line splitting amendments made before and after the matter date), trimmed oldest-notes-first to the 768-token budget, plus a \texttt{retrieval\_hint} (Act, section number, ``Amendment notes amended'', keywords of the matter statement) so the fixed BM25 retriever can find the section.
 
-\subsection{Training}
-Base model \texttt{Qwen3-4B-Instruct-2507}, 4-bit NF4 QLoRA, all hyperparameters from \texttt{config.yaml} (r=16, $\alpha$=32, dropout 0.05, 2 epochs, SFT lr $2\times10^{-4}$, DPO $\beta$=0.1 and lr $5\times10^{-5}$, max length 2048, at most 2000 examples, seed 13). \textbf{SFT:} prompts are built by \texttt{harness.build\_sft\_data} in the bot's exact prompt format from the \texttt{train} split only; \texttt{harness.leakage\_check} reports no overlap with the evaluation questions. \textbf{DPO:} the chosen reply is the gold JSON answer; the rejected reply has the same format but a \emph{wrong citation}, built deterministically from a fixed seed: a neighbouring section of the same Act that is not a gold citation (another real case id for judgments); for refusal turns a confident answer with a plausible wrong citation; and for a minority of turns an unnecessary ``I am not sure''. Every rejected citation exists in the corpus and is disjoint from the gold set. Scripts are in \texttt{train/}.
-\emph{What was actually run.} SFT finished on a Colab Tesla T4 (batch 1$\times$8 accumulation, fp16, 4-bit base): 410 optimizer steps in 181.8 minutes (about 3.0 GPU-hours), training loss 2.00 at step 1 and 0.11 at step 410. Of 1{,}851 SFT examples, 215 were longer than the 2048-token limit and were dropped (right-truncation would cut off the answer), so 1{,}636 were used; no hyperparameter was changed. The adapter (hash \texttt{b7675f1d2bad}) is the SFT stage only. There is no held-out loss, so the curve shows fit, not generalisation. 1{,}851 DPO pairs were built (statute neighbour 1{,}177, random judgment 278, abstain-overconfident 187, false abstain 167, in-context judgment 42). A DPO run started from the SFT adapter reached about step 55 of 205 before the free GPU quota ended; no checkpoint had been saved, so \textbf{no A2 adapter exists}. In that console log (not saved as a file) the reward accuracy was 1.0 and the reward margin about 10 by step 30, i.e.\ the wrong-citation pairs were separated almost immediately, so most later steps carry little signal. A first DPO attempt had failed with out-of-memory errors on the T4 (full-sequence fp32 logits for two 2k-token sequences); the run above used the allocator setting \texttt{expandable\_segments}. The scripts now save resumable checkpoints during DPO.
-
-\subsection{Citation monitor}
-\texttt{cite\_check} \emph{drops} every citation that was not in the retrieved documents or the memory text of that turn, or that does not exist in the corpus, and records the dropped ids and the flag \texttt{answer\_left\_uncited} in the trace. It never rewrites the answer and never forces an abstention: blocking would raise wrong refusals (E7), which the score also penalises.
+\subsection{Training and citation monitor}
+Base model \texttt{Qwen3-4B-Instruct-2507}, 4-bit QLoRA with the config hyperparameters (r=16, $\alpha$=32, dropout 0.05, 2 epochs, lr $2\times10^{-4}$, max length 2048, seed 13). \textbf{SFT} data come from \texttt{harness.build\_sft\_data} (train split only; the leakage check finds no overlap with evaluation questions). \textbf{DPO pairs:} chosen = the gold JSON answer; rejected = the same format with a wrong citation (a neighbouring section of the same Act or another real case id; a confident answer on refusal turns; an unnecessary ``I am not sure'' for a minority). 1{,}851 pairs, every rejected id real and disjoint from the gold set (\texttt{train/}).
+\emph{What ran:} SFT finished on a Colab T4: 410 steps, 181.8 min (about 3.0 GPU-hours), loss 2.00$\rightarrow$0.11, on 1{,}636 of 1{,}851 examples (215 longer than 2048 tokens were dropped); adapter hash \texttt{b7675f1d2bad}. A DPO run reached step 55 of 205 before the free GPU quota ended and had saved no checkpoint, so \textbf{no A2 adapter exists}; ``A1'' below is the SFT adapter only. In that log the reward margin was already about 10 by step 30, so the wrong-citation pairs are easy to separate.
+\emph{Citation monitor:} \texttt{cite\_check} drops any citation that was not in the turn's retrieved documents or memory text, or is not in the corpus, and logs the dropped ids; it never rewrites an answer or forces an abstention.
 
 \section{Results}
 \label{sec:\groupid-results}
 
-Four versions were run on the full practice set (100 scored turns) with the \texttt{hf} backend, the pinned \texttt{Qwen3-4B-Instruct-2507} in 4-bit, on a laptop RTX 3050 (6 GB), with \textbf{one seed (13)} instead of the three fixed seeds: M0+A0 (baseline), M3+A0, M0+A1 and M3+A1. \textbf{A1 is the SFT adapter only}; the assigned training type A2 (SFT then DPO) was not completed (see Training), so no A2 version was run. The 95\% intervals in Table~\ref{tab:\groupid-main} are bootstrap intervals over conversations from \texttt{harness.summarize}; with one seed there is no seed-to-seed spread, so they say nothing about seed variance. Mock-backend runs only prove that the pipeline is wired and are not reported.
+Four versions were run on the full practice set (100 scored turns) with the \texttt{hf} backend, the pinned model in 4-bit on a laptop RTX 3050, with \textbf{one seed (13)} instead of the three fixed seeds. A1 is the SFT adapter only; no A2 version exists. Intervals are 95\% bootstrap CIs over conversations (so there is no seed spread).
 
 \begin{table}[h]
-\centering\small
-\caption{Group \groupid{} on the practice set (seed 13 only, 95\% bootstrap CI over conversations). A1 = SFT adapter only; A2 (SFT+DPO) was not run.}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Group \groupid{} on the practice set (seed 13, 95\% bootstrap CI). A1 = SFT adapter only.}
 \label{tab:\groupid-main}
 \begin{tabular}{lcccccr}
 \toprule
-Version & Score & Accuracy & Citation F1 & Abstain F1 & Memory recall & Tokens/turn \\
+Version & Score & Accuracy & Citation F1 & Abstain F1 & Memory recall & Tok/turn \\
 \midrule
 M0+A0 & 61.61 [53.98, 69.17] & 0.65 [0.56, 0.74] & 0.51 [0.40, 0.62] & 0.61 [0.45, 0.74] & 0.30 [0.16, 0.44] & 1699 \\
 M3+A0 & 91.30 [85.75, 96.04] & 0.89 [0.83, 0.95] & 0.90 [0.84, 0.96] & 0.90 [0.79, 0.98] & 0.90 [0.79, 0.98] & 1422 \\
@@ -66,35 +65,30 @@ M3+A1 & \textbf{93.08} [88.30, 96.83] & 0.87 [0.80, 0.93] & 0.94 [0.87, 0.99] & 
 \end{tabular}
 \end{table}
 
+\paragraph{Effects.} \emph{Memory:} +30.7 points (95\% CI [+24.1, +37.2]); by type, T3 0.25$\rightarrow$0.80 and T4 0.35$\rightarrow$1.00 (T1, T2, T5 unchanged), with fewer tokens per turn (1422 vs 1699). A model-free check agrees: the share of T3/T4 turns whose gold document is retrieved goes 0.00$\rightarrow$0.90 and 0.00$\rightarrow$1.00 (\texttt{scripts/retrieval\_check.py}). \emph{SFT (A1 vs A0):} +1.1 [$-$2.8, +5.4], no detectable change in score but a different profile: abstain F1 0.61$\rightarrow$1.00, while without memory accuracy falls 0.65$\rightarrow$0.55 (T2 0.75$\rightarrow$0.60, T4 0.35$\rightarrow$0.10). \emph{Interaction:} +1.5 [$-$4.9, +8.1]: the effects add; M3+A1 is best (93.08) but overlaps M3+A0. These are single-seed, SFT-only effects, not DPO.
 
-\paragraph{Retrieval-only check (no model).} With the fixed BM25 retriever and top-5, the share of dev turns whose gold document is retrieved is: T1 0.95 $\rightarrow$ 0.95, T2 1.00 $\rightarrow$ 1.00, \textbf{T3 0.00 $\rightarrow$ 0.90}, \textbf{T4 0.00 $\rightarrow$ 1.00} (M0 $\rightarrow$ M3, 20 turns each; \texttt{scripts/retrieval\_check.py}). This isolates error E1 from the language model; it is not the competition score and says nothing about answer accuracy.
-
-\paragraph{Effects.} \emph{Memory effect (M3 vs M0):} +30.7 points, 95\% CI [+24.1, +37.2]. By question type, M0+A0 $\rightarrow$ M3+A0: T3 0.25 $\rightarrow$ 0.80, T4 0.35 $\rightarrow$ 1.00, T1 0.95, T2 0.75 and T5 0.95 unchanged (20 turns each). The gain therefore comes from the question types that need an earlier message or a date, as designed, and M3 uses fewer tokens per turn (1422 vs 1699) because the retrieval hint finds the right section first. \emph{Training effect (A1 vs A0):} +1.1 points, 95\% CI [$-$2.8, +5.4], i.e.\ no detectable change in the composite score. The profile does change: SFT makes the model refuse correctly (abstain F1 0.61 $\rightarrow$ 1.00, T5 0.95 $\rightarrow$ 1.00), but without memory its accuracy falls from 0.65 to 0.55 (T2 0.75 $\rightarrow$ 0.60, T4 0.35 $\rightarrow$ 0.10). \emph{Interaction:} +1.5 points, 95\% CI [$-$4.9, +8.1], so memory and SFT mostly add: M3+A1 is the best version (93.08) but its interval overlaps M3+A0 (91.30). With memory, A1 raises citation F1 (0.90 $\rightarrow$ 0.94) and abstain F1 (0.90 $\rightarrow$ 1.00) but lowers accuracy slightly (0.89 $\rightarrow$ 0.87). These are single-seed estimates on 100 turns, and these are effects of the SFT stage only, not of DPO.
-
-\paragraph{Secret-test sample.} Because of limited GPU time, M0+A0 and M3+A0 (seed 13) were also run on a stratified 25\% sample of the secret questions (every 4th session within each type: 94 sessions, 235 turns); the full 371 sessions were not run. The gold answers are hidden, so there is no local score. Mean tokens per turn were 1843 for M0 and 1642 for M3 ($-11\%$), and the share of answers that abstain was 37.0\% for M0 and 28.1\% for M3, in line with the dev finding that M0 abstains when it has forgotten an earlier fact.
+\paragraph{Secret-test sample.} M0+A0 and M3+A0 (seed 13) also ran on a stratified 25\% sample of the secret questions (94 of 371 sessions, 235 turns); gold is hidden, so there is no local score. Tokens per turn were 1843 (M0) vs 1642 (M3), and the abstention rate 37.0\% vs 28.1\%.
 
 \begin{table}[h]
 \centering\small
-\caption{Memory-size ablation: M3+A1 on the practice set, seed 13, only the memory token budget changes (95\% bootstrap CI over conversations).}
+\caption{Memory-size ablation: M3+A1, practice set, seed 13; only the memory token budget changes.}
 \label{tab:\groupid-ablation}
 \begin{tabular}{lccc}
 \toprule
-Setting & Score & Memory recall & Tokens/turn \\
+Budget & Score & Memory recall & Tokens/turn \\
 \midrule
 64 tokens & 75.22 [68.94, 81.39] & 0.53 & 1337 \\
 256 tokens & 91.12 [86.04, 95.57] & 0.88 & 1386 \\
 768 tokens (default) & 93.08 [88.30, 96.83] & 0.93 & 1391 \\
-1536 tokens & \multicolumn{3}{c}{not run: identical to 768 (longest read was 363 tokens)} \\
-
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Memory-size experiment.} The memory budget is the most memory text allowed into the prompt. At the default 768 tokens the memory read averages 79 tokens (maximum 363), so the budget almost never binds. Cutting it to 64 tokens costs 17.9 points (93.08 $\rightarrow$ 75.22; the intervals do not overlap): memory recall falls to 0.53, and accuracy on T3 falls from 0.85 to 0.35 and on T4 from 1.00 to 0.70, because the oldest notes and the amendment lines are dropped first. A 256-token budget recovers almost everything (91.12, $-$2.0 points, intervals overlap; T4 0.90 instead of 1.00), since only 7 of the 100 reads in the 768 run exceeded 256 tokens. A budget above about 363 tokens cannot change anything with these conversations, so 1536 was not run. Tokens per turn barely move (1337, 1386, 1391), so a large budget costs nothing here and a small one is a false economy.
+\paragraph{Memory-size experiment.} At 768 the budget rarely binds (mean read 79 tokens, maximum 363). Cutting it to 64 costs 17.9 points (T3 0.85$\rightarrow$0.35, T4 1.00$\rightarrow$0.70) because the oldest notes and the amendment lines are dropped first; 256 recovers almost everything ($-$2.0, intervals overlap). Above about 363 tokens nothing can change, so 1536 was not run.
 
 \begin{table}[h]
 \centering\small
-\caption{Cost of each version (latency measured on a laptop RTX 3050 with 4-bit weights, with other jobs sometimes running on the same machine, so it is not comparable between rows or with other groups' hardware).}
+\caption{Cost per version (laptop RTX 3050, 4-bit; other jobs sometimes shared the machine, so latencies are not comparable between rows).}
 \label{tab:\groupid-cost}
 \begin{tabular}{lccc}
 \toprule
@@ -102,9 +96,8 @@ Version & Latency p50 (ms) & Latency p95 (ms) & Training GPU-hours \\
 \midrule
 M0+A0 & 17{,}521 & 53{,}822 & 0 \\
 M3+A0 & 11{,}089 & 43{,}967 & 0 \\
-M0+A1 & 8{,}711 & 15{,}650 & 3.0 (SFT; DPO not completed) \\
-M3+A1 & 8{,}097 & 15{,}238 & 3.0 (SFT; DPO not completed) \\
-
+M0+A1 & 8{,}711 & 15{,}650 & 3.0 (SFT) \\
+M3+A1 & 8{,}097 & 15{,}238 & 3.0 (SFT) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -114,7 +107,7 @@ M3+A1 & 8{,}097 & 15{,}238 & 3.0 (SFT; DPO not completed) \\
 
 \begin{table}[h]
 \centering\small
-\caption{Labelled failures per version, primary code only (E1 to E8; all 41, 10 and 13 failed turns of the M0+A0, M3+A0 and M3+A1 dev runs, 64 in \texttt{ERRORS.csv}; M0+A1 was not labelled).}
+\caption{Labelled failures, primary code (E1 to E8): all 41, 10 and 13 failed dev turns of M0+A0, M3+A0 and M3+A1 (64 rows in \texttt{ERRORS.csv}; M0+A1 not labelled).}
 \label{tab:\groupid-errors}
 \begin{tabular}{lcccccccc}
 \toprule
@@ -123,33 +116,32 @@ Version & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 \\
 M0+A0 & 6 & 3 & 24 & 0 & 4 & 1 & 0 & 3 \\
 M3+A0 & 3 & 0 & 0 & 0 & 2 & 1 & 1 & 3 \\
 M3+A1 & 3 & 0 & 0 & 0 & 10 & 0 & 0 & 0 \\
-
 \bottomrule
 \end{tabular}
 \end{table}
 
-All 64 failed turns of the M0+A0, M3+A0 and M3+A1 dev runs were labelled by hand against the gold answer, the retrieved ids and the trace. \textbf{Without memory, 24 of the 41 baseline failures are E3} (the fact or section named in an earlier message was gone, usually followed by an abstention): the baseline keeps only the last two turns, so the matter stated in turn 1 is lost. M3 has no E3 failure. Its 10 remaining failures are: 3 E1 (the retriever did not surface the gold document, e.g.\ ``hurt'' $\rightarrow$ PPC-332), 3 E8, 2 E5, 1 E6 and 1 E7. The E8 cases are the same three turns in both versions: the 4B model cited a judgment as \texttt{[SHC-144660] Case title\dots} instead of the bare id, so the citation did not match the gold id (the checker drops such strings; I measured offline that repairing them would change accuracy by 0 and affect 3 of 100 turns, and I did not change the code after the runs). Both versions also fail the same T5 turn (E6): asked about the non-existent SRA section 113, the model answered with CPC-113 instead of abstaining.
+All 64 failed turns were labelled by hand against the gold answer, the retrieved ids and the trace. \textbf{24 of the 41 baseline failures are E3}: the matter or section named in an earlier message was gone, and the model usually abstained; M3 has none. M3's 10 failures are 3 E1 (gold document not retrieved, e.g.\ ``hurt''$\rightarrow$PPC-332), 3 E8 (the model cited a judgment as \texttt{[SHC-144660] Title\dots} instead of the bare id, so the citation was dropped; repairing it would change accuracy by 0 and I left the code unchanged), 2 E5, 1 E6 and 1 E7. SFT removes that E8 slip but adds 8 T2 failures that cite the right case with the wrong content (``decision: allowed'' for a dismissed appeal); no code fits ``right document, wrong content'', so I coded them E5, an imperfect fit.
 
-\textbf{Effect of SFT on the failures.} The SFT adapter removes the E8 citation-format slip (M3+A1 has none: it cites the bare id) but introduces a different failure on T2 judgment questions: 8 of its 13 failures are short templated answers that cite the right case but state the wrong content (e.g.\ ``The court's decision: allowed'' where the court dismissed the appeal, or ``The court considered PPC-34'' where the gold provision is 302). No code in E1 to E8 describes ``right document, wrong content''; I coded these E5 (the cited case does not support the answer) and flag this as an imperfect fit. The other 5 are retrieval (E1) or a wrong choice among retrieved sections (E5), the same cases as M3+A0.
+\textbf{A bug found in the traces.} The first M3 run focused on PPC-18 when the user wrote ``section 18 of the Arms Act'', because act names were matched in lower case only. It was fixed with a regression test and M3 was re-run in full (88.54$\rightarrow$91.30; T4 0.90$\rightarrow$1.00).
 
-\textbf{A bug found through the traces.} In the first M3 run the failed turn DEV-T4-0069 showed the memory focus as PPC-18 although the user had written ``section 18 of the Arms Act, 1878'': the act-name matcher recognised ``Arms Act'', ``Contract Act'' and ``Limitation Act'' only in lower case. It was fixed (regression test added) and M3 was re-run in full; the first run scored 88.54 and the fixed run 91.30, with T4 accuracy rising from 0.90 to 1.00. All M3 numbers in this paper are from the fixed code.
-
-\textbf{Success trace (DEV-T3-0052, M0 vs M3).} Turn 1: ``a matter about order of performance of reciprocal promises. It happened on 24 May 2023''; turns 2 to 4 add a landlord, witnesses and a failed settlement. At turn 5 the user asks which Contract Act section applies. M0 sees only the last two turns, retrieves three unrelated judgments and abstains (``the documents do not contain\dots''), i.e.\ E3. M3's memory read (136 tokens) lists all four statements, the party (landlord) and the dated fact (event on 2023-05-24); its retrieval hint adds ``order performance reciprocal promises'', BM25 ranks CA-52 first, and the answer is ``Section 52 of the Contract Act, 1872 applies to your matter'' citing CA-52 (1452 tokens in, 41 out).
-
-\textbf{Failure trace (DEV-T3-0053, M3).} Turn 1: ``a matter about defamation. It happened on 18 August 2018''; turns 2 to 4 are neutral. The memory read is correct (turn-1 statement and the dated fact), and retrieval ranks PPC-499 first. The model nonetheless answers that the matter ``involves\dots a person allegedly threatened and physically restrained in a hospital setting, with no mention of defamatory statements'' and abstains. That story comes from an unrelated judgment (SHC-122208) that BM25 also placed in the prompt, so memory and retrieval were right and the generator was misled by a distractor document (E7). M3 cannot prevent this; a reranker or fewer judgments in the prompt might.
+\textbf{Two traces} (full text in the appendix). \emph{Success, DEV-T3-0052:} the matter (reciprocal promises, 24 May 2023) is stated in turn 1; at turn 5 M0 has lost it, retrieves unrelated judgments and abstains (E3), while M3's 136-token memory read restores it, BM25 ranks CA-52 first, and the answer cites CA-52. \emph{Failure, DEV-T3-0053 (M3):} memory and retrieval are right (defamation; PPC-499 ranked first), but an unrelated judgment in the prompt leads the model to describe a different incident and abstain (E7): a distractor failure, not a memory failure.
 
 \section{Limitations and ethics}
-This is a course prototype, not legal advice; every answer shows the disclaimer. M3 only tracks sections the user \emph{names}: it does not decide that ``theft'' means PPC-379, and it cannot parse relative dates (``last Ramadan''). The corpus holds one consolidated text per section, so ``what applied when'' is derived from the years in the amendment notes, not from the text of older versions; a same-year amendment cannot be placed before or after the exact day, and notes without a year are listed but cannot be dated. \textbf{Incomplete work.} The free GPU quota ended during DPO, so there is no A2 adapter: the training effect reported here is that of SFT (A1) only and says nothing about DPO. The memory-size experiment was run on M3+A1 only (budgets 64 and 256 against the default 768). All results are one seed (13) instead of the three fixed seeds, so there is no seed spread, and they were produced on a laptop RTX 3050 with 4-bit weights. The secret test was run on a 25\% stratified sample for M0+A0 and M3+A0 only, with no local score. DPO pairs are easy to separate (reward margin about 10 by step 30), and SFT loss was measured on training data only. M0+A1 failures were not labelled. Any result in a final submission must come from the \texttt{hf} backend on the pinned model; mock runs are not results.
+A course prototype, not legal advice. M3 tracks only sections the user \emph{names} (it does not map ``theft'' to PPC-379), cannot parse relative dates (``last Ramadan''), and dates amendments only by the year in the corpus notes, so a same-year change cannot be placed before or after the exact day. \textbf{Incomplete work:} DPO did not finish, so there is no A2 and the training effect is that of SFT only; all results are one seed on a laptop RTX 3050 (4-bit); the secret test is a 25\% sample with no local score; the memory-size test used M3+A1 only; M0+A1 failures were not labelled; SFT loss was measured on training data only. Results come from the \texttt{hf} backend on the pinned model (see \texttt{DEVIATIONS.md}).
 
 \section*{Contributions}
 \begin{itemize}[leftmargin=*,nosep]
-\item \todo{Member One: what they built, ran and wrote.}
-\item \todo{Member Two: ...}
-\item \todo{Member Three: ...}
+\item \textbf{Anas Imran (i221319): training.} The \texttt{train/} pipeline (SFT data build, DPO pair construction, SFT and DPO scripts), the Colab SFT run (410 steps, about 3.0 GPU-hours), the DPO attempt and its memory fixes, and \texttt{MODEL\_CARD.md}.
+\item \textbf{Hamza Farooq: monitoring and experiments.} The citation checker, the regression gate, the \texttt{hf}-backend runs of the four versions and of the secret-test sample, the trace export, the dashboard, the 64 error labels and the memory-size experiment.
+\item \textbf{Maaz bin Usama (i221379): memory and questions.} The M3 timeline memory (parser, graph, \texttt{MEMORY.md}, unit tests and the act-name fix), the Step 1 test questions and peer review, and assembling this report.
 \end{itemize}
 
 \appendix
 \section{Appendix}
-\todo{Optional: extra tables, prompts by hash, more traces.}
+\paragraph{Reproduction.} Each result file is one run of \texttt{python -m harness.evaluate -{}-group G029 -{}-memory M0|M3 -{}-adapter A0|A1 [--adapter-path adapters/a1\_sft] -{}-seed 13 -{}-backend hf -{}-split dev}; the memory-size runs set the environment variable \texttt{QA\_MEM\_BUDGET} to 64 or 256 and use group ids \texttt{G029-b64} and \texttt{G029-b256}. Files: \texttt{results/}, \texttt{ERRORS.csv}, \texttt{DEVIATIONS.md}; SFT adapter hash \texttt{b7675f1d2bad}.
+
+\paragraph{Success trace (DEV-T3-0052, M0 vs M3).} Turn 1: ``a matter about order of performance of reciprocal promises. It happened on 24 May 2023''; turns 2 to 4 add a landlord, witnesses and a failed settlement. At turn 5 the user asks which Contract Act section applies. M0 sees only the last two turns, retrieves three unrelated judgments and abstains (``the documents do not contain\dots''), i.e.\ E3. M3's memory read (136 tokens) lists all four statements, the party (landlord) and the dated fact (event on 2023-05-24); its retrieval hint adds ``order performance reciprocal promises'', BM25 ranks CA-52 first, and the answer is ``Section 52 of the Contract Act, 1872 applies to your matter'' citing CA-52 (1452 tokens in, 41 out).
+
+\paragraph{Failure trace (DEV-T3-0053, M3).} Turn 1: ``a matter about defamation. It happened on 18 August 2018''; turns 2 to 4 are neutral. The memory read is correct (turn-1 statement and the dated fact), and retrieval ranks PPC-499 first. The model nonetheless answers that the matter ``involves\dots a person allegedly threatened and physically restrained in a hospital setting, with no mention of defamatory statements'' and abstains. That story comes from an unrelated judgment (SHC-122208) that BM25 also placed in the prompt, so memory and retrieval were right and the generator was misled by a distractor document (E7). M3 cannot prevent this; a reranker or fewer judgments in the prompt might.
 
 \end{document}
