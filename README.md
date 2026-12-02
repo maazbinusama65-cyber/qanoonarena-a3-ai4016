@@ -1,4 +1,4 @@
-# QanoonArena - group G029 - M3 timeline memory + A2 (QLoRA SFT + DPO)
+# QanoonArena - group G029 - M3 timeline memory + QLoRA SFT (A1; the DPO stage of A2 was not completed)
 
 > Status, 2 Dec 2026. Real results below are **one seed (13)**, from `--backend hf` on a laptop RTX 3050 (4-bit); the assigned training type A2 (SFT + DPO) was **not completed**, so "A1" below is the SFT adapter only. See `DEVIATIONS.md`.
 
@@ -9,7 +9,7 @@
 | 3 | SFT in `train/`, `MODEL_CARD.md` | SFT trained on a Colab T4 (410 steps, 182 min; adapter hash `b7675f1d2bad`, link to be added). **DPO not completed**, no A2 adapter. |
 | 4 | Traces, citation checker, CI gate, dashboard, `ERRORS.csv` | Done: complete trace export (6 runs, 1,434 turns, `submission/`, not tracked by git), `report/dashboard.png`, 64 hand-checked error labels. |
 | 5 | Results | Dev, seed 13: M0+A0 61.61, M0+A1 61.62, M3+A0 91.30, **M3+A1 93.08**. Memory-size test on M3+A1: 64 tokens 75.22, 256 tokens 91.12, 768 tokens 93.08. Seeds 42 and 2026 not run. |
-| 6 | `report/section.tex` | Written from the real results; the member contribution lines are still `	odo`. PDF not compiled. |
+| 6 | `report/section.tex` | Written from the real results; the member contribution lines are still a TODO. PDF not compiled. |
 | - | Secret test | M0+A0 and M3+A0 were run on a 25% stratified sample (94 of 371 sessions); no local score. |
 
 Mock-backend runs only prove the pipeline works and are never reported as results.
