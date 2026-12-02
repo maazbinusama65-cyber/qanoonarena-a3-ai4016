@@ -1,0 +1,31 @@
+{
+  "run_id": "G029-b256_M3+A1_dev_s13_20261202-142849",
+  "group_id": "G029-b256",
+  "config": "M3+A1",
+  "memory": "M3",
+  "adapter": "A1",
+  "seed": 13,
+  "split": "dev",
+  "config_hash": "f1c935f7080e",
+  "adapter_hash": "b7675f1d2bad",
+  "backend": "hf",
+  "prompt_hash": "20043fdea53f",
+  "corpus_hash": "6e449a2a1669",
+  "n_sessions": 100,
+  "wall_clock_s": 2411.6,
+  "python": "3.12.10",
+  "summary": {
+    "score": 91.12,
+    "accuracy": 0.85,
+    "citation_f1": 0.9125,
+    "abstain_f1": 1.0,
+    "memory_recall": 0.875,
+    "efficiency": 1.0,
+    "tokens_per_turn": 1385.5,
+    "latency_p50_ms": 7988,
+    "latency_p95_ms": 15490,
+    "ungrounded_rate": 0,
+    "n_turns": 100
+  },
+  "warning": ""
+}

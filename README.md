@@ -1,16 +1,16 @@
 # QanoonArena - group G029 - M3 timeline memory + A2 (QLoRA SFT + DPO)
 
-> Status snapshot, 30 Nov 2026. Be careful to read which parts are **real runs** and which are **built and tested but not yet run on a GPU**.
+> Status, 2 Dec 2026. Real results below are **one seed (13)**, from `--backend hf` on a laptop RTX 3050 (4-bit); the assigned training type A2 (SFT + DPO) was **not completed**, so "A1" below is the SFT adapter only. See `DEVIATIONS.md`.
 
 | Step | Item | Status |
 | --- | --- | --- |
-| 1 | `contrib/G029.jsonl` (10 sessions, 2 per type) | Written, passes `harness.validate_sessions --contrib` and the leakage check. Gold answers still need a human read-through; **`review/<group>.csv` is not done** (needs the other group's file from the instructor). |
-| 2 | M3 temporal memory (`agent/memory/m3_temporal.py`, `m3_parse.py`), `MEMORY.md` | Done. 12 unit tests pass (`pytest tests`). Switching off = `--memory M0`. |
-| 3 | A2 pipeline (`train/`), `MODEL_CARD.md` | SFT stage **trained** on a Colab T4 (410 steps, 182 min, loss 2.00 to 0.11; `adapters/a1_sft`, logs in `train/logs/`). **DPO stage not completed** (T4 out-of-memory, fix pushed, not re-run), so no A2 adapter yet. |
-| 4 | Citation checker (`agent/cite_check.py`: drops ungrounded ids), CI smoke gate, `scripts/dashboard.py`, `scripts/suggest_errors.py` | Code done and tested on throwaway mock runs. **No real traces, dashboard screenshot or labelled `ERRORS.csv` yet** (they need real runs). |
-| 5 | 4 versions x 3 seeds on dev and on the secret test, memory ablation | **Not run.** `results/` deliberately contains no mock files. |
-| 6 | `report/section.tex` | Method/limitations written; result tables, traces and member contributions are `\todo`. |
-| - | Secret test (released 28 Nov) | Not in this repo; not run. |
+| 1 | `contrib/G029.jsonl` (10 sessions, 2 per type) | Written; every gold answer and citation was checked against the corpus; passes `harness.validate_sessions --contrib` and the leakage check. `review/G029.csv` is the peer review (not in this repo). |
+| 2 | M3 temporal memory (`agent/memory/m3_temporal.py`, `m3_parse.py`), `MEMORY.md` | Done. 13 unit tests pass (`pytest tests`, 28 in total). Switching off = `--memory M0`. |
+| 3 | SFT in `train/`, `MODEL_CARD.md` | SFT trained on a Colab T4 (410 steps, 182 min; adapter hash `b7675f1d2bad`, link to be added). **DPO not completed**, no A2 adapter. |
+| 4 | Traces, citation checker, CI gate, dashboard, `ERRORS.csv` | Done: complete trace export (6 runs, 1,434 turns, `submission/`, not tracked by git), `report/dashboard.png`, 64 hand-checked error labels. |
+| 5 | Results | Dev, seed 13: M0+A0 61.61, M0+A1 61.62, M3+A0 91.30, **M3+A1 93.08**. Memory-size test on M3+A1: 64 tokens 75.22, 256 tokens 91.12, 768 tokens 93.08. Seeds 42 and 2026 not run. |
+| 6 | `report/section.tex` | Written from the real results; the member contribution lines are still `	odo`. PDF not compiled. |
+| - | Secret test | M0+A0 and M3+A0 were run on a 25% stratified sample (94 of 371 sessions); no local score. |
 
 Mock-backend runs only prove the pipeline works and are never reported as results.
 

@@ -75,18 +75,22 @@ M3+A1 & \textbf{93.08} [88.30, 96.83] & 0.87 [0.80, 0.93] & 0.94 [0.87, 0.99] & 
 
 \begin{table}[h]
 \centering\small
-\caption{Ablation inside the memory variant (practice set, best adapter).}
+\caption{Memory-size ablation: M3+A1 on the practice set, seed 13, only the memory token budget changes (95\% bootstrap CI over conversations).}
 \label{tab:\groupid-ablation}
 \begin{tabular}{lccc}
 \toprule
 Setting & Score & Memory recall & Tokens/turn \\
 \midrule
-budget 256 & not run & not run & not run \\
-budget 768 (default) & not run & not run & not run \\
-budget 1536 & not run & not run & not run \\
+64 tokens & 75.22 [68.94, 81.39] & 0.53 & 1337 \\
+256 tokens & 91.12 [86.04, 95.57] & 0.88 & 1386 \\
+768 tokens (default) & 93.08 [88.30, 96.83] & 0.93 & 1391 \\
+1536 tokens & \multicolumn{3}{c}{not run: identical to 768 (longest read was 363 tokens)} \\
+
 \bottomrule
 \end{tabular}
 \end{table}
+
+\paragraph{Memory-size experiment.} The memory budget is the most memory text allowed into the prompt. At the default 768 tokens the memory read averages 79 tokens (maximum 363), so the budget almost never binds. Cutting it to 64 tokens costs 17.9 points (93.08 $\rightarrow$ 75.22; the intervals do not overlap): memory recall falls to 0.53, and accuracy on T3 falls from 0.85 to 0.35 and on T4 from 1.00 to 0.70, because the oldest notes and the amendment lines are dropped first. A 256-token budget recovers almost everything (91.12, $-$2.0 points, intervals overlap; T4 0.90 instead of 1.00), since only 7 of the 100 reads in the 768 run exceeded 256 tokens. A budget above about 363 tokens cannot change anything with these conversations, so 1536 was not run. Tokens per turn barely move (1337, 1386, 1391), so a large budget costs nothing here and a small one is a false economy.
 
 \begin{table}[h]
 \centering\small
@@ -135,7 +139,7 @@ All 64 failed turns of the M0+A0, M3+A0 and M3+A1 dev runs were labelled by hand
 \textbf{Failure trace (DEV-T3-0053, M3).} Turn 1: ``a matter about defamation. It happened on 18 August 2018''; turns 2 to 4 are neutral. The memory read is correct (turn-1 statement and the dated fact), and retrieval ranks PPC-499 first. The model nonetheless answers that the matter ``involves\dots a person allegedly threatened and physically restrained in a hospital setting, with no mention of defamatory statements'' and abstains. That story comes from an unrelated judgment (SHC-122208) that BM25 also placed in the prompt, so memory and retrieval were right and the generator was misled by a distractor document (E7). M3 cannot prevent this; a reranker or fewer judgments in the prompt might.
 
 \section{Limitations and ethics}
-This is a course prototype, not legal advice; every answer shows the disclaimer. M3 only tracks sections the user \emph{names}: it does not decide that ``theft'' means PPC-379, and it cannot parse relative dates (``last Ramadan''). The corpus holds one consolidated text per section, so ``what applied when'' is derived from the years in the amendment notes, not from the text of older versions; a same-year amendment cannot be placed before or after the exact day, and notes without a year are listed but cannot be dated. \textbf{Incomplete work.} The free GPU quota ended during DPO, so there is no A2 adapter: the training effect reported here is that of SFT (A1) only and says nothing about DPO. No memory-budget ablation was run. All results are one seed (13) instead of the three fixed seeds, so there is no seed spread, and they were produced on a laptop RTX 3050 with 4-bit weights. The secret test was run on a 25\% stratified sample for M0+A0 and M3+A0 only, with no local score. DPO pairs are easy to separate (reward margin about 10 by step 30), and SFT loss was measured on training data only. M0+A1 failures were not labelled. Any result in a final submission must come from the \texttt{hf} backend on the pinned model; mock runs are not results.
+This is a course prototype, not legal advice; every answer shows the disclaimer. M3 only tracks sections the user \emph{names}: it does not decide that ``theft'' means PPC-379, and it cannot parse relative dates (``last Ramadan''). The corpus holds one consolidated text per section, so ``what applied when'' is derived from the years in the amendment notes, not from the text of older versions; a same-year amendment cannot be placed before or after the exact day, and notes without a year are listed but cannot be dated. \textbf{Incomplete work.} The free GPU quota ended during DPO, so there is no A2 adapter: the training effect reported here is that of SFT (A1) only and says nothing about DPO. The memory-size experiment was run on M3+A1 only (budgets 64 and 256 against the default 768). All results are one seed (13) instead of the three fixed seeds, so there is no seed spread, and they were produced on a laptop RTX 3050 with 4-bit weights. The secret test was run on a 25\% stratified sample for M0+A0 and M3+A0 only, with no local score. DPO pairs are easy to separate (reward margin about 10 by step 30), and SFT loss was measured on training data only. M0+A1 failures were not labelled. Any result in a final submission must come from the \texttt{hf} backend on the pinned model; mock runs are not results.
 
 \section*{Contributions}
 \begin{itemize}[leftmargin=*,nosep]
