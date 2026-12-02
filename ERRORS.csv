@@ -50,3 +50,16 @@ M3+A0,13,DEV-T3-0058,5,E5,,M3 retrieved both TPA-70 and TPA-63 but answered and 
 M3+A0,13,DEV-T2-0040,1,E8,,right case cited as '[SHC-144660] Title...' so the citation was dropped
 M3+A0,13,DEV-T3-0053,5,E7,,M3 retrieved PPC-499 yet abstained and said the facts mention no defamation
 M3+A0,13,DEV-T5-0091,1,E6,,SRA-113 does not exist; model answered with CPC-113 instead of abstaining
+M3+A1,13,DEV-T3-0049,4,E1,,PPC-300 not retrieved (got 317-320); answered s.317
+M3+A1,13,DEV-T1-0002,1,E5,,TPA-63 and TPA-70 both retrieved; answered and cited only TPA-70
+M3+A1,13,DEV-T3-0054,5,E1,,PPC-124A not retrieved; answered PPC-108 with no citation
+M3+A1,13,DEV-T1-0010,1,E1,,gold PPC-332 not retrieved; answered s.337 with no citation
+M3+A1,13,DEV-T3-0058,5,E5,,TPA-63 retrieved but answered and cited TPA-70
+M3+A1,13,DEV-T2-0023,1,E5,,right case cited but answer 'PPC-382' misses the considered provisions (gold: 365); templated SFT answer; no E-code fits wrong content
+M3+A1,13,DEV-T2-0027,1,E5,,right case cited but listed PPC-409/420/467 and missed the gold provision; templated SFT answer
+M3+A1,13,DEV-T2-0029,1,E5,,right case cited but answered 'PPC-34'; gold provision is 382
+M3+A1,13,DEV-T2-0031,1,E5,,right case cited but answered 'dismissed'; the court allowed the appeal
+M3+A1,13,DEV-T2-0033,1,E5,,right case cited but answered 'PPC-34'; gold provision is 302
+M3+A1,13,DEV-T2-0034,1,E5,,right case cited but answered 'allowed'; the court dismissed the appeal
+M3+A1,13,DEV-T2-0036,1,E5,,right case cited but answered 'acquitted'; gold outcome is set aside
+M3+A1,13,DEV-T2-0037,1,E5,,right case cited but answered PPC-408/420; gold provision is 468

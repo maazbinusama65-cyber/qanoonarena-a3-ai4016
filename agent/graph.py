@@ -8,6 +8,7 @@ all groups are compared fairly.
 """
 from __future__ import annotations
 
+import os
 import time
 from typing import Any, TypedDict
 
@@ -67,8 +68,9 @@ class LegalAgent:
     # ------------------------------------------------------------------ nodes
     def memory_read(self, s: TurnState) -> TurnState:
         with self.tracer.span("memory_read", memory=self.memory.code) as a:
-            mr = self.memory.read(s["session_id"], s["user_msg"],
-                                  self.cfg["context"]["memory_budget_tokens"], self.backend.count_tokens)
+            # QA_MEM_BUDGET overrides the memory budget for the Step 5 memory-size experiment only; unset = config.
+            budget = int(os.environ.get("QA_MEM_BUDGET") or self.cfg["context"]["memory_budget_tokens"])
+            mr = self.memory.read(s["session_id"], s["user_msg"], budget, self.backend.count_tokens)
             mt = self.backend.count_tokens(mr.text) if mr.text else 0
             a.update(mem_tokens=mt, items_read=len(mr.items), items=mr.items[:20], text=mr.text[:2000])
         return {"memory_text": mr.text, "memory_ids": list(mr.doc_ids), "mem_tokens": mt,

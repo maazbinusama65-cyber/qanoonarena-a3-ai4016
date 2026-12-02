@@ -1,16 +1,15 @@
 # MODEL_CARD.md — Group G029, training type A2 (QLoRA SFT then DPO) — **only the SFT stage is trained so far**
 
-> **Status (2 Dec 2026).** Stage 1 (SFT) finished on a Colab T4 and its adapter exists (`adapters/a1_sft`).
-> Stage 2 (DPO) was started once and ran out of GPU memory; a memory fix is pushed but DPO has **not** completed,
-> so there is **no A2 adapter** and no evaluation result for any trained version yet. Rows marked "not run" are empty on purpose.
+> **Status (2 Dec 2026).** Stage 1 (SFT, called A1 in the results) finished on a Colab T4 and its adapter was evaluated in the chatbot.
+> Stage 2 (DPO) was started and lost when the free GPU quota ended, so there is **no A2 adapter**; every "trained" result below is the SFT adapter only.
 
 ## Adapter
 | Item | Value |
 | --- | --- |
-| Download link (Hugging Face or Google Drive) | Not uploaded. SFT adapter (132 MB) is on the group's Google Drive (`qa_out/adapters/a1_sft`); link to be added before submission |
+| Download link (Hugging Face or Google Drive) | **TODO before submission:** the SFT adapter (132 MB) is on the group's Google Drive (`qa_out/adapters/a1_sft`); paste a shareable link here |
 | Base model | Qwen/Qwen3-4B-Instruct-2507 (from harness/config.yaml) |
 | Method | QLoRA SFT (done) then DPO (**not run to completion**) |
-| Adapter hash (harness `file_hash` of `adapters/a1_sft`) | `b7675f1d2bad` (SFT adapter only; the A2 hash will be in the run manifest) |
+| Adapter hash (harness `file_hash` of `adapters/a1_sft`) | `b7675f1d2bad` (SFT adapter only; it is the `adapter_hash` in the A1 run manifests in `results/`) |
 
 ## Training data
 | Item | Value |
@@ -50,16 +49,24 @@ SFT training loss fell from 2.00 at step 1 to 0.11 at step 410 (mean over each b
 0.12, 0.12, 0.12, 0.08). Data: `train/logs/sft_loss.csv`. There is no held-out loss in this run, so the curve shows fit to the
 training set, not generalisation. No DPO reward-margin plot exists (DPO did not complete).
 
-## Results on the practice set (mean of 3 seeds)
-Not run. No scored evaluation of any version exists yet (no `results/` files from the `hf` backend).
+## Results on the practice set (seed 13 only, 95% bootstrap CI over conversations)
+Real `hf`-backend runs on the 100-turn dev set (4-bit, laptop RTX 3050). One seed, so no seed spread. A1 = this SFT adapter.
 
-| Version | Score | Accuracy | Citation F1 |
-| --- | --- | --- | --- |
-| M0+A0 | not run | not run | not run |
-| M0+A2 | not run | not run | not run |
+| Version | Score | Accuracy | Citation F1 | Abstain F1 | Memory recall |
+| --- | --- | --- | --- | --- | --- |
+| M0+A0 (baseline) | 61.61 [53.98, 69.17] | 0.65 | 0.51 | 0.61 | 0.30 |
+| M0+A1 (SFT only) | 61.62 [56.21, 67.08] | 0.55 | 0.53 | 1.00 | 0.12 |
+| M3+A0 | 91.30 [85.75, 96.04] | 0.89 | 0.90 | 0.90 | 0.90 |
+| M3+A1 | 93.08 [88.30, 96.83] | 0.87 | 0.94 | 1.00 | 0.93 |
 
-## Known failure cases
-None recorded: this needs scored runs and their traces.
+Training effect of SFT (A1 vs A0): +1.07 points, 95% CI [-2.84, +5.38], so no detectable change in the composite. The adapter teaches refusing correctly (abstain F1 1.00, T5 accuracy 1.00) and removes the `[SHC-id] Title...` citation-format slip, but accuracy on T2 judgment questions falls (0.75 to 0.60) and, without memory, on T4 (0.35 to 0.10).
+
+## Known failure cases (error codes from the assignment; labels in `ERRORS.csv`)
+1. **DEV-T2-0031, M3+A1 (E5, right case wrong content).** Q: outcome in an execution first appeal decided 16 March 2021. Cited SHC-150237 (correct) but answered "The court's decision: dismissed"; the court allowed the appeal. The adapter produces short templated answers on judgment questions.
+2. **DEV-T2-0033, M3+A1 (E5).** Q: which provisions were considered in a Circuit Hyderabad case decided 4 February 2021. Cited SHC-149333 (correct) but answered "The court considered PPC-34"; the gold provision is 302.
+3. **DEV-T3-0058, M3+A1 (E5).** TPA-63 and TPA-70 were both retrieved; the model answered and cited TPA-70 ("accession to mortgaged property") instead of TPA-63.
+4. **DEV-T1-0010, M3+A1 (E1).** "Which section of the PPC deals with hurt?" The retriever never surfaced PPC-332; the model answered s.337 with no citation.
+5. **DEV-T3-0054, M3+A1 (E1).** The matter facts were remembered correctly but PPC-124A was not retrieved; the model invented s.108 ("Prohibition of sale of intoxicating liquor").
 
 ## DPO failure and the change made (not yet re-run)
 The first DPO attempt (TRL 0.29.1, Colab T4) stopped with a CUDA out-of-memory error in step 2, inside TRL's reference
