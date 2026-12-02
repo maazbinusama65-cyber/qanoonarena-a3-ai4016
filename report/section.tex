@@ -48,18 +48,18 @@ Base model \texttt{Qwen3-4B-Instruct-2507}, 4-bit NF4 QLoRA, all hyperparameters
 \section{Results}
 \label{sec:\groupid-results}
 
-\textbf{No scored evaluation of any version has been completed.} The GPU quota ended during DPO, so the four versions were never run on the \texttt{hf} backend, and no result files, dashboard or traces from real runs exist. Table~\ref{tab:\groupid-main} is therefore left empty rather than filled with estimates. Mock-backend runs only prove that the pipeline is wired and are not reported.
+Two of the four versions, M0+A0 (baseline) and M3+A0, were run on the full practice set (100 scored turns) with the \texttt{hf} backend, the pinned \texttt{Qwen3-4B-Instruct-2507} in 4-bit, on a laptop RTX 3050 (6 GB), with \textbf{one seed (13)} instead of the three fixed seeds. The 95\% intervals in Table~\ref{tab:\groupid-main} are bootstrap intervals over conversations from \texttt{harness.summarize}; with one seed there is no seed-to-seed spread, so they say nothing about seed variance. The two A2 versions were not run because DPO did not complete (see Training). Mock-backend runs only prove that the pipeline is wired and are not reported.
 
 \begin{table}[h]
 \centering\small
-\caption{Four versions of group \groupid{} on the practice set. No results were produced.}
+\caption{Group \groupid{} on the practice set (seed 13 only, 95\% bootstrap CI over conversations). The A2 versions were not run.}
 \label{tab:\groupid-main}
 \begin{tabular}{lcccccr}
 \toprule
 Version & Score & Accuracy & Citation F1 & Abstain F1 & Memory recall & Tokens/turn \\
 \midrule
-M0+A0 & not run & not run & not run & not run & not run & not run \\
-M3+A0 & not run & not run & not run & not run & not run & not run \\
+M0+A0 & 61.61 [53.98, 69.17] & 0.65 [0.56, 0.74] & 0.51 [0.40, 0.62] & 0.61 [0.45, 0.74] & 0.30 [0.16, 0.44] & 1699 \\
+M3+A0 & \textbf{91.30} [85.75, 96.04] & 0.89 [0.83, 0.95] & 0.90 [0.84, 0.96] & 0.90 [0.79, 0.98] & 0.90 [0.79, 0.98] & 1422 \\
 M0+A2 & not run & not run & not run & not run & not run & not run \\
 M3+A2 & not run & not run & not run & not run & not run & not run \\
 \bottomrule
@@ -69,7 +69,9 @@ M3+A2 & not run & not run & not run & not run & not run & not run \\
 
 \paragraph{Retrieval-only check (no model).} With the fixed BM25 retriever and top-5, the share of dev turns whose gold document is retrieved is: T1 0.95 $\rightarrow$ 0.95, T2 1.00 $\rightarrow$ 1.00, \textbf{T3 0.00 $\rightarrow$ 0.90}, \textbf{T4 0.00 $\rightarrow$ 1.00} (M0 $\rightarrow$ M3, 20 turns each; \texttt{scripts/retrieval\_check.py}). This isolates error E1 from the language model; it is not the competition score and says nothing about answer accuracy.
 
-\paragraph{Effects.} The memory, training and interaction effects cannot be estimated because the four versions were not run. The only evidence is the model-free retrieval check above, which supports the memory design for the T3 and T4 question types and nothing else.
+\paragraph{Effects.} \emph{Memory effect:} +29.7 points (91.30 vs 61.61); the two bootstrap intervals do not overlap ([85.75, 96.04] vs [53.98, 69.17]). Accuracy by question type, M0 $\rightarrow$ M3: T1 0.95 $\rightarrow$ 0.95, T2 0.75 $\rightarrow$ 0.75, \textbf{T3 0.25 $\rightarrow$ 0.80}, \textbf{T4 0.35 $\rightarrow$ 1.00}, T5 0.95 $\rightarrow$ 0.95 (20 turns each). The gain therefore comes from the two question types that need an earlier message or a date, as designed, and M3 also uses fewer tokens per turn (1422 vs 1699) because the retrieval hint finds the right section on the first try. This is one seed, so the size of the effect is an estimate from a single run. \emph{Training and interaction effects} cannot be estimated: the A2 versions were not run.
+
+\paragraph{Secret-test sample.} Because of limited GPU time, M0+A0 and M3+A0 (seed 13) were also run on a stratified 25\% sample of the secret questions (every 4th session within each type: 94 sessions, 235 turns); the full 371 sessions were not run. The gold answers are hidden, so there is no local score. Mean tokens per turn were 1843 for M0 and 1642 for M3 ($-11\%$), and the share of answers that abstain was 37.0\% for M0 and 28.1\% for M3, in line with the dev finding that M0 abstains when it has forgotten an earlier fact.
 
 \begin{table}[h]
 \centering\small
@@ -88,14 +90,14 @@ budget 1536 & not run & not run & not run \\
 
 \begin{table}[h]
 \centering\small
-\caption{Cost of each version.}
+\caption{Cost of each version (latency measured on a laptop RTX 3050 with 4-bit weights, with other jobs sometimes running on the same machine, so it is not comparable between rows or with other groups' hardware).}
 \label{tab:\groupid-cost}
 \begin{tabular}{lccc}
 \toprule
 Version & Latency p50 (ms) & Latency p95 (ms) & Training GPU-hours \\
 \midrule
-M0+A0 & not run & not run & 0 \\
-M3+A0 & not run & not run & 0 \\
+M0+A0 & 17{,}521 & 53{,}822 & 0 \\
+M3+A0 & 11{,}089 & 43{,}967 & 0 \\
 M0+A2 & not run & not run & 3.0 (SFT only; DPO unfinished) \\
 M3+A2 & not run & not run & 3.0 (SFT only; DPO unfinished) \\
 
@@ -108,23 +110,29 @@ M3+A2 & not run & not run & 3.0 (SFT only; DPO unfinished) \\
 
 \begin{table}[h]
 \centering\small
-\caption{Labelled failures per version (codes E1 to E8, from \texttt{ERRORS.csv}).}
+\caption{Labelled failures per version, primary code only (E1 to E8; all 41 and 10 failed turns of the two dev runs; \texttt{ERRORS.csv}).}
 \label{tab:\groupid-errors}
 \begin{tabular}{lcccccccc}
 \toprule
 Version & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 \\
 \midrule
-M0+A0 & not run & & & & & & & \\
-M3+A2 & not run & & & & & & & \\
+M0+A0 & 6 & 3 & 24 & 0 & 4 & 1 & 0 & 3 \\
+M3+A0 & 3 & 0 & 0 & 0 & 2 & 1 & 1 & 3 \\
 
 \bottomrule
 \end{tabular}
 \end{table}
 
-No error analysis is possible: it needs scored runs, and no labelled failures (\texttt{ERRORS.csv}) or real traces exist. What can be said from the work done is design-level. (i) M3 targets the failures where the baseline retriever cannot find the right section: T3 (a fact stated earlier) and T4 (an amendment date), where the retrieval check goes from 0.00 to 0.90 and 1.00; this addresses E1 (gold document not retrieved), not E3/E4 (wrong use of what was retrieved or remembered). (ii) The DPO pairs differ from the gold reply only in the cited id, and the reward margin saturated early, so DPO may mainly teach the model to avoid neighbouring-section citations and could over-fit that one signal; this was not tested. (iii) Two example traces (one success, one failure) are not included because there are no real traces.
+All 51 failed turns of the two dev runs were labelled by hand against the gold answer, the retrieved ids and the trace. \textbf{Without memory, 24 of the 41 baseline failures are E3} (the fact or section named in an earlier message was gone, usually followed by an abstention): the baseline keeps only the last two turns, so the matter stated in turn 1 is lost. M3 has no E3 failure. Its 10 remaining failures are: 3 E1 (the retriever did not surface the gold document, e.g.\ ``hurt'' $\rightarrow$ PPC-332), 3 E8, 2 E5, 1 E6 and 1 E7. The E8 cases are the same three turns in both versions: the 4B model cited a judgment as \texttt{[SHC-144660] Case title\dots} instead of the bare id, so the citation did not match the gold id (the checker drops such strings; I measured offline that repairing them would change accuracy by 0 and affect 3 of 100 turns, and I did not change the code after the runs). Both versions also fail the same T5 turn (E6): asked about the non-existent SRA section 113, the model answered with CPC-113 instead of abstaining.
+
+\textbf{A bug found through the traces.} In the first M3 run the failed turn DEV-T4-0069 showed the memory focus as PPC-18 although the user had written ``section 18 of the Arms Act, 1878'': the act-name matcher recognised ``Arms Act'', ``Contract Act'' and ``Limitation Act'' only in lower case. It was fixed (regression test added) and M3 was re-run in full; the first run scored 88.54 and the fixed run 91.30, with T4 accuracy rising from 0.90 to 1.00. All M3 numbers in this paper are from the fixed code.
+
+\textbf{Success trace (DEV-T3-0052, M0 vs M3).} Turn 1: ``a matter about order of performance of reciprocal promises. It happened on 24 May 2023''; turns 2 to 4 add a landlord, witnesses and a failed settlement. At turn 5 the user asks which Contract Act section applies. M0 sees only the last two turns, retrieves three unrelated judgments and abstains (``the documents do not contain\dots''), i.e.\ E3. M3's memory read (136 tokens) lists all four statements, the party (landlord) and the dated fact (event on 2023-05-24); its retrieval hint adds ``order performance reciprocal promises'', BM25 ranks CA-52 first, and the answer is ``Section 52 of the Contract Act, 1872 applies to your matter'' citing CA-52 (1452 tokens in, 41 out).
+
+\textbf{Failure trace (DEV-T3-0053, M3).} Turn 1: ``a matter about defamation. It happened on 18 August 2018''; turns 2 to 4 are neutral. The memory read is correct (turn-1 statement and the dated fact), and retrieval ranks PPC-499 first. The model nonetheless answers that the matter ``involves\dots a person allegedly threatened and physically restrained in a hospital setting, with no mention of defamatory statements'' and abstains. That story comes from an unrelated judgment (SHC-122208) that BM25 also placed in the prompt, so memory and retrieval were right and the generator was misled by a distractor document (E7). M3 cannot prevent this; a reranker or fewer judgments in the prompt might.
 
 \section{Limitations and ethics}
-This is a course prototype, not legal advice; every answer shows the disclaimer. M3 only tracks sections the user \emph{names}: it does not decide that ``theft'' means PPC-379, and it cannot parse relative dates (``last Ramadan''). The corpus holds one consolidated text per section, so ``what applied when'' is derived from the years in the amendment notes, not from the text of older versions; a same-year amendment cannot be placed before or after the exact day, and notes without a year are listed but cannot be dated. \textbf{Incomplete work.} The free GPU quota ended during DPO. The report therefore contains the SFT run, the DPO data and a retrieval-only check, but no scored results, no memory-budget ablation, no labelled errors, no real traces and no secret-test submission produced by a trained adapter. The four versions were planned to be run with one seed (13) instead of the three fixed seeds. DPO pairs are easy to separate (reward margin about 10 by step 30), and SFT loss was measured on training data only. Any result table in a final submission must come from the \texttt{hf} backend on the pinned model; mock runs are not results.
+This is a course prototype, not legal advice; every answer shows the disclaimer. M3 only tracks sections the user \emph{names}: it does not decide that ``theft'' means PPC-379, and it cannot parse relative dates (``last Ramadan''). The corpus holds one consolidated text per section, so ``what applied when'' is derived from the years in the amendment notes, not from the text of older versions; a same-year amendment cannot be placed before or after the exact day, and notes without a year are listed but cannot be dated. \textbf{Incomplete work.} The free GPU quota ended during DPO, so there is no A2 adapter and the two A2 versions were not run; the report therefore has no training or interaction effect and no memory-budget ablation. All results are one seed (13) instead of the three fixed seeds, so there is no seed spread, and they were produced on a laptop RTX 3050 with 4-bit weights. The secret test was run on a 25\% stratified sample only, with no local score. DPO pairs are easy to separate (reward margin about 10 by step 30), and SFT loss was measured on training data only. Any result in a final submission must come from the \texttt{hf} backend on the pinned model; mock runs are not results.
 
 \section*{Contributions}
 \begin{itemize}[leftmargin=*,nosep]

@@ -1,0 +1,19 @@
+{
+  "run_id": "G029_M3+A0_test_s13_20261202-085007",
+  "group_id": "G029",
+  "config": "M3+A0",
+  "memory": "M3",
+  "adapter": "A0",
+  "seed": 13,
+  "split": "test",
+  "config_hash": "f1c935f7080e",
+  "adapter_hash": "none",
+  "backend": "hf",
+  "prompt_hash": "20043fdea53f",
+  "corpus_hash": "6e449a2a1669",
+  "n_sessions": 94,
+  "wall_clock_s": 6847.4,
+  "python": "3.12.10",
+  "summary": {},
+  "warning": ""
+}
