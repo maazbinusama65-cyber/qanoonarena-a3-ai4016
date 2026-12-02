@@ -6,7 +6,7 @@
 ## Adapter
 | Item | Value |
 | --- | --- |
-| Download link (Hugging Face or Google Drive) | **TODO before submission:** the SFT adapter (132 MB) is on the group's Google Drive (`qa_out/adapters/a1_sft`); paste a shareable link here |
+| Download link (Hugging Face or Google Drive) | https://drive.google.com/drive/folders/1ExbSd2axfkfJS4O4b8tBZvaLXn1QjEOX?usp=sharing (SFT adapter `a1_sft`, 132 MB; anyone with the link can view) |
 | Base model | Qwen/Qwen3-4B-Instruct-2507 (from harness/config.yaml) |
 | Method | QLoRA SFT (done) then DPO (**not run to completion**) |
 | Adapter hash (harness `file_hash` of `adapters/a1_sft`) | `b7675f1d2bad` (SFT adapter only; it is the `adapter_hash` in the A1 run manifests in `results/`) |
